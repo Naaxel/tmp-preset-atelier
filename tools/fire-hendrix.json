@@ -1,0 +1,8 @@
+{"name": "FIRE Hendrix", "bpm": 152, "level": 0.8,
+ "chain": [
+  {"id": "ACD_GeFuzzFace", "params": {"gain": 0.85, "level": 0.6}, "on": false, "switch": "FUZZ"},
+  {"id": "ACD_MarshallPlexi", "params": {"volume": 0.7, "tone": 0.6, "gatePreset": "off", "outputLevel": 0.55}},
+  {"id": "ACD_MarG12H30BB", "params": {"hpf": 80.0, "lpf": 8500.0, "mic": "sm57", "micaxis": "on_axis", "micdistance": "0inch", "micposition": "capEdge"}},
+  {"id": "ACD_Boost", "params": {"gain": 3.0}, "on": false, "switch": "SOLO"},
+  {"id": "ACD_TMLargePlate", "params": {"wetdrymix": 0.15, "decay": 0.4, "earlylatebalance": 0.5, "higheq": 0.6}, "switch": "PLATE"}
+ ]}

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier de presets Tone Master Pro</title>
+<meta name="claude:search" content="Éditeur web de presets pour le multi-effet guitare Fender Tone Master Pro. On décrit un morceau, sa guitare et son micro pour que Claude propose une chaîne, ou on importe un fichier .preset, puis on ajoute, ordonne et règle les blocs (amplis, baffles, pédales) et on exporte un fichier .preset à importer avec Pro Control. Look d'ampli vintage : tolex noir, façade crème, voyant rouge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe7d4,#151412);--panel:light-dark(#fbf7ec,#22201c);--tolex:#1c1b19;--ink:light-dark(#1d1b17,#efe7d4);--mute:light-dark(#6b6352,#a99f8a);--line:light-dark(#d6cbb2,#3a362f);--red:#d0312d;--chrome:#c9c6bf;--ok:light-dark(#2f7a3a,#6cc27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+header{background:var(--tolex);color:#efe7d4;padding:18px 16px 0;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.jewel{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a80,var(--red) 55%,#6d1210);box-shadow:0 0 14px var(--red)}
+header h1{font-size:clamp(30px,5vw,46px);color:#efe7d4}
+header .sub{color:#b9b09c;margin:4px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+header button{background:#2c2a26;border-color:#45413a;color:#efe7d4}
+header button.main{background:var(--red);border-color:var(--red)}
+.ask{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-bottom:18px}
+header label{color:#b9b09c}.gear{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin:-6px 0 18px}.gear input,.gear select{background:#2c2a26;border-color:#45413a;color:#efe7d4}@media(max-width:820px){.gear{grid-template-columns:minmax(0,1fr)}}
+.ask textarea{min-height:48px;resize:vertical;background:#2c2a26;border-color:#45413a;color:#efe7d4}
+.note{font-size:14px;color:var(--mute)}
+header .note{color:#b9b09c}
+.msg{margin:10px 0 0;padding:10px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);white-space:pre-wrap}
+.msg:empty{display:none}
+.msg.err{border-color:var(--red)}
+main{padding:20px 16px 48px}
+.meta{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+.board{margin-top:20px;background:var(--tolex);border-radius:14px;padding:18px 14px;overflow-x:auto}
+.lane{display:flex;gap:10px;align-items:stretch;min-height:150px}
+.lane+.lane{margin-top:12px}
+.lanetag{flex:none;align-self:center;color:#8f8775;font:600 13px Barlow;width:28px;text-align:center}
+.blk{flex:none;width:132px;border-radius:10px;padding:10px;background:#efe6d2;color:#1d1b17;border:3px solid transparent;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-weight:500;min-height:140px}
+.blk.amp{background:#2d2b27;color:#efe6d2;border-color:#8d8473}
+.blk.cab{background:repeating-linear-gradient(90deg,#d8ceb6 0 3px,#c7bc9f 3px 6px);}
+.blk.fx{background:var(--chrome)}
+.blk.off{opacity:.55}
+.blk.sel{border-color:var(--red)}
+.blk b{font-family:"Barlow Condensed";font-size:19px;line-height:1.05;display:block}
+.blk small{font-size:13px;opacity:.75;display:block}
+.led{width:12px;height:12px;border-radius:50%;background:#555;display:inline-block;vertical-align:middle;margin-right:6px}
+.on .led{background:var(--red);box-shadow:0 0 8px var(--red)}
+.arrow{flex:none;align-self:center;color:#8f8775}
+.addtile{flex:none;width:110px;border:2px dashed #5a554b;background:transparent;color:#b9b09c;border-radius:10px;min-height:140px}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:820px){.grid,.meta{grid-template-columns:minmax(0,1fr)}.ask{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:26px;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.params{display:grid;gap:10px;margin-top:12px}
+.prm{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center}
+.prm span{font-size:14px;overflow-wrap:anywhere}
+.prm output{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+input[type=range]{accent-color:var(--red);padding:0;border:0;background:transparent}
+input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--red)}
+.empty{color:var(--mute)}
+ul.how{margin:8px 0 0;padding-left:20px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:min(640px,94vw);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.list{max-height:50vh;overflow:auto;margin-top:10px;display:grid;gap:4px}
+.list button{text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px}
+.list button i{font-style:normal;color:var(--mute);font-size:13px}
+.tag{font-size:12px;padding:1px 6px;border-radius:4px;background:var(--ok);color:#fff;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="brand"><span class="jewel" aria-hidden="true"></span><div><h1>Atelier de presets</h1><p class="sub">Pour Fender Tone Master Pro. Crée, modifie, exporte en .preset.</p></div></div>
+   <div class="acts">
+    <button id="bNew">Nouveau</button>
+    <button id="bImp">Importer un .preset</button>
+    <input id="fImp" type="file" accept=".preset" hidden>
+    <button id="bKey">Clé API</button>
+    <button id="bExp" class="main">Exporter le .preset</button>
+   </div>
+  </div>
+  <div class="ask">
+   <textarea id="qSong" rows="1" placeholder="Décris un morceau ou un son, par ex. « Sultans of Swing, Dire Straits » ou « clean funky avec auto-wah »"></textarea>
+   <button id="bAsk" class="main">Proposer un preset</button>
+  </div>
+  <div class="gear">
+   <div><label for="gGtr">Ta guitare</label><input id="gGtr" placeholder="ex. Stratocaster, Les Paul, Telecaster…"></div>
+   <div><label for="gPu">Type de micro</label><select id="gPu"><option value="">Non précisé</option><option>Simple bobinage</option><option>Humbucker</option><option>P-90</option><option>Humbucker actif</option><option>Filtertron</option></select></div>
+   <div><label for="gMod">Modèle du micro</label><input id="gMod" placeholder="ex. Seymour Duncan JB, Fender Texas Special…"></div>
+   <div><label for="gPos">Position</label><select id="gPos"><option value="">Non précisée</option><option>Manche</option><option>Intermédiaire</option><option>Milieu</option><option>Chevalet</option></select></div>
+  </div>
+  <p id="askNote" class="note" style="margin:-8px 0 0;padding-bottom:14px">L'IA (Claude ou Gemini, avec ta clé API) propose une chaîne avec les blocs du TMP, en tenant compte de ta guitare et de ton micro. Tu peux tout retoucher ensuite.</p>
+ </div>
+</header>
+<main class="wrap">
+ <p id="msg" class="msg" role="status"></p>
+ <section class="meta">
+  <div><label for="mName">Nom du preset (16 caractères max)</label><input id="mName" maxlength="16"></div>
+  <div><label for="mBpm">Tempo (BPM)</label><input id="mBpm" type="number" min="40" max="300" step="1"></div>
+  <div><label for="mLvl">Volume du preset <output id="oLvl"></output></label><input id="mLvl" type="range" min="0" max="1" step="0.01"></div>
+ </section>
+ <section class="board" aria-label="Chaîne du signal"><div id="lanes"></div></section>
+ <section class="grid">
+  <div class="card" id="edit"></div>
+  <div class="card">
+   <h2>Comment l'utiliser</h2>
+   <ul class="how">
+    <li>Clique sur un bloc pour le régler, l'activer, le déplacer ou lui donner un footswitch.</li>
+    <li><b>Exporter</b> télécharge le fichier .preset. Importe-le dans Pro Control (ordinateur) : il va dans le premier emplacement vide.</li><li><b>Clé API</b> : colle une clé Claude (console.anthropic.com) ou Gemini (aistudio.google.com). Elle reste dans ce navigateur et n'est envoyée qu'à Anthropic ou Google.</li>
+    <li>Les blocs marqués <span class="tag">réglages</span> ont des noms de réglages vérifiés sur de vrais presets. Les autres s'ajoutent avec leurs réglages par défaut : retouche-les sur l'appareil.</li>
+    <li>Si le TMP refuse un fichier, il charge un preset vide à la place. Rien n'est effacé.</li>
+   </ul>
+   <p class="note">Format décodé grâce au projet open source TMP Companion. Firmware de référence : 1.8.58.</p>
+  </div>
+ </section>
+</main>
+<dialog id="dKey">
+ <h2 style="font-size:26px">Clé API pour l'IA</h2>
+ <p class="note">La clé est enregistrée seulement dans ce navigateur (localStorage) et envoyée directement à Anthropic ou à Google. N'utilise pas cette page sur un ordinateur partagé.</p>
+ <div class="params">
+  <div><label for="kProv">Fournisseur</label><select id="kProv"><option value="claude">Claude (Anthropic)</option><option value="gemini">Gemini (Google)</option></select></div>
+  <div><label for="kKey">Clé API</label><input id="kKey" type="password" autocomplete="off" placeholder="sk-ant-… ou AIza…"></div>
+  <div><label for="kModel">Modèle</label><input id="kModel"></div>
+ </div>
+ <div class="row" style="justify-content:flex-end"><button id="kDel">Effacer la clé</button><button id="kSave" class="main">Enregistrer</button></div>
+</dialog>
+<dialog id="dAdd">
+ <h2 style="font-size:26px">Ajouter un bloc</h2>
+ <div class="row"><input id="qAdd" placeholder="Chercher : Plexi, Twin, delay, fuzz…"><select id="cAdd" aria-label="Catégorie"></select></div>
+ <div class="list" id="lAdd"></div>
+ <div class="row" style="justify-content:flex-end"><button id="bClose">Fermer</button></div>
+</dialog>
+<script>
+{
+const CAT = [{"id":"ACD_TweedDeluxe","n":"'57 Deluxe","c":"Combo Amps","u":"Fender '57 Deluxe (5E3 tweed)","p":null},{"id":"ACD_TM59Bassman","n":"'59 Bassman","c":"Combo Amps","u":"Fender '59 Bassman (tweed 4x10) — 5F6-A circuit","p":null},{"id":"ACD_TMCust59Bassman","n":"'59 Bassman Custom","c":"Combo Amps","u":"Fender '59 Bassman (modified, Celestion Greenbacks) — 5F6-A circuit","p":null},{"id":"ACD_Princeton6G2","n":"'62 Princeton","c":"Combo Amps","u":"Fender '62 Princeton (brownface 6G2)","p":null},{"id":"ACD_PrincetonReverb65NoFx","n":"'65 Princeton Reverb (Amp Only)","c":"Combo Amps","u":"Fender '65 Princeton Reverb (blackface) — AA1164 circuit","p":null},{"id":"ACD_DeluxeReverb65NoFx","n":"'65 Deluxe Reverb (Amp Only)","c":"Combo Amps","u":"Fender '65 Deluxe Reverb (blackface) — AB763 circuit","p":{"bypassType":"Pre","outputLevel":1.0}},{"id":"ACD_DeluxeReverb65BlondeVibratoNoFx","n":"'65 Deluxe Reverb Blonde NBC (Amp Only)","c":"Combo Amps","u":"Fender '65 Deluxe Reverb (blonde, no bright cap) — AB763 circuit","p":null},{"id":"ACD_TMSuperReverbNoFx","n":"'65 Super Reverb (Amp Only)","c":"Combo Amps","u":"Fender '65 Super Reverb (blackface 4x10) — AB763 circuit","p":null},{"id":"ACD_TwinReverb65NoFx","n":"'65 Twin Reverb (Amp Only)","c":"Combo Amps","u":"Fender '65 Twin Reverb (blackface) — AB763 circuit","p":{"bass":0.5,"brightsw":false,"bypassType":"Pre","gain":0.5,"gatePreset":"off","mid":0.5,"outputLevel":0.35,"treb":0.5}},{"id":"ACD_TwinReverb65BlondeNoFx","n":"'65 Twin Reverb Blonde (Amp Only)","c":"Combo Amps","u":"Fender '65 Twin Reverb (blonde, Celestion G12-65 Creamback) — AB763 circuit","p":null},{"id":"ACD_Bassbreaker15","n":"Bassbreaker Low","c":"Combo Amps","u":"Fender Bassbreaker 15","p":null},{"id":"ACD_BluesJrIV","n":"Blues Junior","c":"Combo Amps","u":"Fender Blues Junior IV","p":null},{"id":"ACD_BluesJrIVLTD","n":"Blues Junior LTD","c":"Combo Amps","u":"Fender Blues Junior IV LTD (Jensen C12N)","p":null},{"id":"ACD_VibroKing","n":"Vibro-King","c":"Combo Amps","u":"Fender Vibro-King","p":null},{"id":"ACD_JTM45TremCombo","n":"Brit Breaker","c":"Combo Amps","u":"Marshall JTM45 'Bluesbreaker' combo (1962)","p":null},{"id":"ACD_AC30Brilliant","n":"UK30 Brilliant","c":"Combo Amps","u":"Vox AC30 (Brilliant / Top Boost channel)","p":null},{"id":"ACD_AC30Normal","n":"UK30 Normal","c":"Combo Amps","u":"Vox AC30 (Normal channel)","p":null},{"id":"ACD_MarkIICClassA","n":"Marksman Ch1","c":"Combo Amps","u":"Mesa/Boogie Mark IIC+ (clean channel)","p":null},{"id":"ACD_JC120","n":"JC Clean","c":"Combo Amps","u":"Roland JC-120 Jazz Chorus (clean channel)","p":{"bass":0.5,"bright":false,"bypassType":"Pre","gain":0.5,"gatePreset":"off","mid":0.5,"outputLevel":0.35,"treb":0.5}},{"id":"ACD_Bassbreaker15High","n":"Bassbreaker High","c":"Half Stacks","u":"Fender Bassbreaker 15 (high-gain voicing)","p":null},{"id":"ACD_JTM45Head","n":"British 45","c":"Half Stacks","u":"Marshall JTM45 head","p":null},{"id":"ACD_MarshallPlexi","n":"British Plexi","c":"Half Stacks","u":"Marshall 1959 Super Lead 100 ('Plexi')","p":{"bypassType":"Pre","gatePreset":"off","outputLevel":0.6,"tone":0.5,"volume":0.55}},{"id":"ACD_JCM800TMS","n":"British 800","c":"Half Stacks","u":"Marshall JCM800 2204 (50W)","p":null},{"id":"ACD_Jubilee","n":"British Jubilee Clean","c":"Half Stacks","u":"Marshall Silver Jubilee 2553 (clean channel)","p":null},{"id":"ACD_JubileeClip","n":"British Jubilee Rhythm","c":"Half Stacks","u":"Marshall Silver Jubilee 2553 (rhythm/clip channel)","p":null},{"id":"ACD_JubileeLead","n":"British Jubilee Lead","c":"Half Stacks","u":"Marshall Silver Jubilee 2553 (lead channel)","p":null},{"id":"ACD_HiwattDR103CanMod","n":"Hiway 105","c":"Half Stacks","u":"Hiwatt DR105 (Canadian-import DR103)","p":{"bass":0.47999998927116394,"brightvolume":0.41999998688697815,"bypassType":"Post","gatePreset":"off","mastervolume":0.41999998688697815,"middle":0.5899999737739563,"normalvolume":0.5600000023841858,"outputLevel":0.6899999976158142,"presence":0.47999998927116394,"treble":0.27000001072883606}},{"id":"ACD_BE100","n":"FBE-100","c":"Half Stacks","u":"Friedman BE-100 (lead channel)","p":{"bass":0.6100001931190491,"bypassType":"Post","c45":true,"fat":false,"gain":0.720000147819519,"gatePreset":"mid","hbe":false,"mastervolume":0.6800000071525574,"mid":0.5600000023841858,"outputLevel":0.4699999988079071,"presence":0.5700000524520874,"sag":1,"sat":false,"treb":0.5399999618530273,"voice":false}},{"id":"ACD_Evh100SGreen","n":"EVH 5150 IIIS 6L6 Green","c":"Half Stacks","u":"EVH 5150IIIS 6L6 (green / low-gain channel)","p":null},{"id":"ACD_Evh100SBlue","n":"EVH 5150 IIIS 6L6 Blue","c":"Half Stacks","u":"EVH 5150IIIS 6L6 (blue / medium-gain channel)","p":null},{"id":"ACD_Evh100SRed","n":"EVH 5150 IIIS 6L6 Red","c":"Half Stacks","u":"EVH 5150IIIS 6L6 (red / high-gain channel)","p":null},{"id":"ACD_SLO100","n":"Solo 100 Overdrive","c":"Half Stacks","u":"Soldano SLO-100","p":null},{"id":"ACD_OrangeRockerverb50MKIII","n":"Tangerine RV53","c":"Half Stacks","u":"Orange Rockerverb 50 MkIII","p":null},{"id":"ACD_MarkIICClassAB","n":"Marksman Ch2","c":"Half Stacks","u":"Mesa/Boogie Mark IIC+ (lead channel)","p":null},{"id":"ACD_DualRectifier","n":"Double Wreck","c":"Half Stacks","u":"Mesa/Boogie Dual Rectifier Solo head","p":null},{"id":"ACD_DiezelVh4Ch3","n":"Petrol","c":"Half Stacks","u":"Diezel VH4 (channel 3)","p":null},{"id":"ACD_Uberschall","n":"Uber","c":"Half Stacks","u":"Bogner Uberschall (lead channel)","p":null},{"id":"ACD_TMBassmanTV","n":"Bassman TV","c":"Bass Amps","u":"Fender Bassman TV (1x15 bass combo)","p":null},{"id":"ACD_SuperBassmanVintage","n":"Super Bassman Vintage","c":"Bass Amps","u":"Fender Super Bassman (Vintage channel)","p":null},{"id":"ACD_SuperBassman","n":"Super Bassman Overdrive","c":"Bass Amps","u":"Fender Super Bassman (Overdrive channel)","p":null},{"id":"ACD_Redhead","n":"SWR Redhead","c":"Bass Amps","u":"SWR Redhead (bass combo)","p":null},{"id":"ACD_SVTBlueLine","n":"Rampage Blueline","c":"Bass Amps","u":"Ampeg SVT 'Blue Line' (300W head)","p":null},{"id":"ACD_Ampeg66B15","n":"'66 Flip-Top","c":"Bass Amps","u":"Ampeg B-15 'flip top' (1966)","p":null},{"id":"ACD_GK800RB","n":"Rock-Bottom 400","c":"Bass Amps","u":"Gallien-Krueger 400RB","p":null},{"id":"ACD_Acoustasonic","n":"Acoustasonic","c":"Amp Heads","u":"Fender Acoustasonic preamp","p":null},{"id":"ACD_StudioPreamp","n":"Studio Preamp","c":"Amp Heads","u":"Clean studio mixing-desk preamp (uncolored)","p":null},{"id":"ACD_StudioTubePreamp","n":"Tube Preamp","c":"Amp Heads","u":"Tube console-style studio preamp","p":null},{"id":"ACD_FenBrownPrincetonJenC10R","n":"1x10 '62 Princeton C10R","c":"Cabinets","u":"Fender '62 Princeton 1x10 (Jensen C10R)","p":null},{"id":"ACD_FenPrincetonRvb_jensen","n":"1x10 '65 Princeton C10R","c":"Cabinets","u":"Fender '65 Princeton Reverb 1x10 (Jensen C10R)","p":null},{"id":"ACD_Fen57CustomDeluxe_eminence","n":"1x12 '57 Deluxe","c":"Cabinets","u":"Fender '57 Custom Deluxe 1x12 (Eminence alnico)","p":null},{"id":"ACD_Fen57DlxBlue","n":"1x12 Deluxe Blue","c":"Cabinets","u":"Fender '57 Custom Deluxe 1x12 (Celestion Blue alnico)","p":null},{"id":"ACD_FenBrownPrincetonCS12","n":"1x12 '62 Princeton CS","c":"Cabinets","u":"Fender '62 Princeton 1x12 (Eminence Special Design)","p":null},{"id":"ACD_FenDlxRvb_c12k","n":"1x12 '65 Deluxe C12K","c":"Cabinets","u":"Fender '65 Deluxe Reverb 1x12 (Jensen C12K)","p":null},{"id":"ACD_FenDlxRvbTMCream_g12neo","n":"1x12 '65 Deluxe CB","c":"Cabinets","u":"Fender '65 Deluxe Reverb 1x12 (Celestion Creamback)","p":null},{"id":"ACD_Fen65DlxJBLD120f","n":"1x12 Deluxe D120","c":"Cabinets","u":"Fender '65 Deluxe Reverb 1x12 (JBL D120F)","p":null},{"id":"ACD_Fen_Bassbreaker_Celestion_G12V_70","n":"1x12 Bassbreaker","c":"Cabinets","u":"Fender Bassbreaker 15 1x12 (Celestion V-Type)","p":null},{"id":"ACD_BlsJrIV_CelestionTypeA","n":"1x12 Blues Jr A-Type","c":"Cabinets","u":"Fender Blues Junior 1x12 (Celestion A-Type)","p":null},{"id":"ACD_BlsJrIV_Jensen_C12N","n":"1x12 Blues Jr LTD C12N","c":"Cabinets","u":"Fender Blues Junior LTD 1x12 (Jensen C12N)","p":null},{"id":"ACD_Mbg_MkIICPlus_EVM12L","n":"1x12 Mega EV","c":"Cabinets","u":"Mesa/Boogie Mark IIC+ 1x12 (EVM12L)","p":null},{"id":"ACD_FenTwnRvb_Jensen_C12K","n":"2x12 '65 Twin C12K","c":"Cabinets","u":"Fender '65 Twin Reverb 2x12 (Jensen C12K)","p":null},{"id":"ACD_FenTwnRvbTMCream_g12neo","n":"2x12 '65 Twin CB","c":"Cabinets","u":"Fender '65 Twin Reverb 2x12 (Celestion Creamback)","p":null},{"id":"ACD_Fen65TwinJBLD120f","n":"2x12 Twin D120","c":"Cabinets","u":"Fender '65 Twin Reverb 2x12 (JBL D120F)","p":null},{"id":"ACD_RolJazzChorus_JC120","n":"2x12 JC","c":"Cabinets","u":"Roland JC-120 Jazz Chorus 2x12 (open-back)","p":null},{"id":"ACD_Mar212Cent100","n":"2x12 British Alnico 100","c":"Cabinets","u":"Marshall 'Bluesbreaker' 2x12 (Celestion Alnico 100)","p":null},{"id":"ACD_British212Greenback","n":"2x12 British Greenback","c":"Cabinets","u":"Marshall 'Bluesbreaker' 2x12 (Celestion G12M Greenback)","p":null},{"id":"ACD_Msh_Jubilee_Slant_Celestion_G12Vintage","n":"2x12 British Jubilee","c":"Cabinets","u":"Marshall closed-back slant 2x12 (Celestion G12-75)","p":null},{"id":"ACD_VoxAC30_Celestion_G12_Alinco_Blue","n":"2x12 UK30 Alnico Blue","c":"Cabinets","u":"Vox AC30 2x12 (Celestion Alnico Blue)","p":null},{"id":"ACD_VoxAC30_Celestion_Greenback","n":"2x12 UK30 Greenback","c":"Cabinets","u":"Vox AC30 2x12 (Celestion Greenback)","p":null},{"id":"ACD_FenVibroKing_2x12_v30","n":"2x12 Vibro-King V30","c":"Cabinets","u":"Fender Vibro-King closed-back 2x12 (Celestion Vintage 30)","p":null},{"id":"ACD_FenVibKng_p10rf","n":"3x10 Vibro-King","c":"Cabinets","u":"Fender Vibro-King 3x10 (Jensen P10R)","p":null},{"id":"ACD_FenBassman_Jensen_Special","n":"4x10 '59 Bassman","c":"Cabinets","u":"Fender '59 Tweed Bassman 4x10 (Jensen P10R)","p":null},{"id":"ACD_FenBassmanGB","n":"4x10 '59 Bassman Greenback","c":"Cabinets","u":"Fender '59 Bassman 4x10 (Celestion G10 Greenback)","p":null},{"id":"ACD_FenSuperRvb_p10r","n":"4x10 '65 Super Reverb","c":"Cabinets","u":"Fender Super Reverb 4x10 (Jensen P10R)","p":null},{"id":"ACD_FenBassBreaker412V30","n":"4x12 BassBreaker V30","c":"Cabinets","u":"Fender Bassbreaker closed-back 4x12 (Celestion Vintage 30)","p":null},{"id":"ACD_Mar412Cent100","n":"4x12 British Alnico 100","c":"Cabinets","u":"Marshall 1960A 4x12 (Celestion Alnico 100)","p":{"bypassType":"Pre","hpf":86.0,"lpf":9800.0,"mic":"sm7b","micaxis":"on_axis","micdistance":"05inch","micposition":"cone"}},{"id":"ACD_MarG12H30BB","n":"4x12 British Blackback","c":"Cabinets","u":"Marshall 1960A 4x12 (1979 Rola Celestion G12H 30W blackback)","p":{"bypassType":"Post","hpf":59.0,"lpf":9899.99609375,"mic":"sm57","micaxis":"on_axis","micdistance":"0inch","micposition":"capEdge"}},{"id":"ACD_Mar1960tvGB","n":"4x12 British Greenback","c":"Cabinets","u":"Marshall 1960TV tall 4x12 (Celestion Greenback)","p":null},{"id":"ACD_Mar412G1265","n":"4x12 British G65","c":"Cabinets","u":"Marshall 1960A 4x12 (Celestion G12-65)","p":null},{"id":"ACD_Mar1960aV30Alt","n":"4x12 British V30","c":"Cabinets","u":"Marshall 1960A 4x12 (Celestion Vintage 30)","p":null},{"id":"ACD_Mar1960aV30","n":"4x12 British Jubilee V30","c":"Cabinets","u":"Marshall 1960A late-'80s closed-back 4x12 (Celestion Vintage 30)","p":null},{"id":"ACD_Marshall_JCM800_1960A","n":"4x12 British T75","c":"Cabinets","u":"Marshall 1960A late-'80s 4x12 (Celestion G12T-75)","p":null},{"id":"ACD_Evh5150iii_4x12_Celestion_G12_EVH","n":"4x12 EVH 5150 IIIS","c":"Cabinets","u":"EVH 5150IIIS closed-back 4x12 (Celestion G12 EVH)","p":null},{"id":"ACD_Fried_BE4x12_Greenback_V30","n":"4x12 Freeman Greenback","c":"Cabinets","u":"Friedman 412 4x12 (Celestion Greenback)","p":null},{"id":"ACD_Fried_BE4x12_V30_Greenback","n":"4x12 Freeman V30","c":"Cabinets","u":"Friedman 412 4x12 (Celestion Vintage 30)","p":null},{"id":"ACD_Hiwatt412Fane","n":"4x12 Hiway","c":"Cabinets","u":"Hiwatt 4x12 (Fane)","p":null},{"id":"ACD_Mbg412HBBSClosed","n":"4x12 Mega Shadow","c":"Cabinets","u":"Mesa/Boogie 1985 half-back 4x12 (Vintage Black Shadow)","p":null},{"id":"ACD_Mbg_RectifierTrad_CelestionV30","n":"4x12 Mega V30","c":"Cabinets","u":"Mesa/Boogie Rectifier oversized 4x12 (Celestion Vintage 30)","p":null},{"id":"ACD_Diezel412FV","n":"4x12 Petrol V30","c":"Cabinets","u":"Diezel 4x12 (Celestion Vintage 30)","p":null},{"id":"ACD_Sol_4x12_Slant_G12H","n":"4x12 Solo G12","c":"Cabinets","u":"Soldano slant 4x12 (Celestion G12H-30)","p":null},{"id":"ACD_OrangePPC412","n":"4x12 Tangerine V30","c":"Cabinets","u":"Orange PPC412 straight 4x12 (Celestion Vintage 30)","p":null},{"id":"ACD_Bogner_412STU_Celestion_G12H","n":"4x12 Uber T75","c":"Cabinets","u":"Bogner Uberkab 4x12 (Celestion G12T-75; ID encodes G12H)","p":null},{"id":"ACD_Bogner_412STU_Celestion_G12_V30","n":"4x12 Uber V30","c":"Cabinets","u":"Bogner Uberkab 4x12 (Celestion Vintage 30)","p":null},{"id":"ACD_Redhead210","n":"2x10 SWR Redhead","c":"Cabinets","u":"SWR Redhead combo 2x10 (Eminence)","p":null},{"id":"ACD_GKCX410","n":"4x10 Rock-Bottom","c":"Cabinets","u":"Gallien-Krueger 4x10 (GK)","p":null},{"id":"ACD_FenBassman410Neo","n":"4x10 Bassman Pro Neo","c":"Cabinets","u":"Fender Bassman 410 Neo 4x10 (Eminence neodymium)","p":null},{"id":"ACD_FenBassman610Neo","n":"6x10 Bassman Pro Neo","c":"Cabinets","u":"Fender Bassman 610 Neo 6x10 (Eminence neodymium)","p":null},{"id":"ACD_FenBassman810Neo","n":"8x10 Bassman Pro Neo","c":"Cabinets","u":"Fender Bassman 810 Neo 8x10 (Eminence neodymium)","p":null},{"id":"ACD_Ampeg810E","n":"8x10 Rampage Bass","c":"Cabinets","u":"Ampeg SVT-810 8x10","p":null},{"id":"ACD_FenBassman115Neo","n":"1x15 Bassman Pro Neo","c":"Cabinets","u":"Fender Bassman 115 Neo 1x15 (Eminence neodymium)","p":null},{"id":"ACD_BassmanTV115","n":"1x15 Bassman TV","c":"Cabinets","u":"Fender Bassman TV 1x15 (Celestion)","p":null},{"id":"ACD_FlipTop","n":"1x15 Rampage Bass","c":"Cabinets","u":"Ampeg B-15 'flip top' 1x15 (CTS)","p":null},{"id":"ACD_Boost","n":"Boost","c":"Effects","u":"Fender original (clean boost)","p":{"bypassType":"Post","gain":2.5}},{"id":"ACD_Rangemaster","n":"Ranger Boost","c":"Effects","u":"Dallas Rangemaster Treble Booster","p":null},{"id":"ACD_RackPreamp","n":"SDD-Boost","c":"Effects","u":"Korg SDD-3000 (preamp section)","p":null},{"id":"ACD_EPBooster","n":"XO Boost","c":"Effects","u":"Xotic EP Booster (Echoplex EP-3 preamp)","p":null},{"id":"ACD_BluesBreaker","n":"Blues Maker","c":"Effects","u":"Marshall Bluesbreaker","p":null},{"id":"ACD_KingOfTone","n":"Royal Tone","c":"Effects","u":"Analogman Prince of Tone","p":{"bypassType":"Pre","gain":0.8,"mode":1.0,"pres":0.4,"tone":0.4,"volume":0.5}},{"id":"ACD_TimmyV3","n":"Enchanter","c":"Effects","u":"Paul Cochrane Timmy 15th Anniversary V3","p":null},{"id":"ACD_TubeScreamer","n":"Greenbox 8","c":"Effects","u":"Ibanez TS808 Tube Screamer","p":{"blend":0.41,"bypassType":"Pre","level":0.65,"overdrive":0.0,"tone":0.5}},{"id":"ACD_Greenbox10","n":"Greenbox 10","c":"Effects","u":"Ibanez TS-10 Tube Screamer","p":null},{"id":"ACD_BluesDriver","n":"Sapphire Drive","c":"Effects","u":"Boss BD-2 Blues Driver","p":{"bypassType":"Pre","level":0.5}},{"id":"ACD_MythicDrive","n":"Mythic Drive","c":"Effects","u":"Klon Centaur","p":{"bypassType":"Post","gain":0.5999999046325684,"output":0.5499999523162842,"treble":0.5999999642372131}},{"id":"ACD_KlonCentaur","n":"Mythic Drive II","c":"Effects","u":"Klon Centaur 'No Horse' (silver)","p":null},{"id":"ACD_NobelsOdr1","n":"Nashville Overdrive","c":"Effects","u":"Nobels ODR-1BC","p":null},{"id":"ACD_TubeDriver","n":"Tube OD","c":"Effects","u":"B.K. Butler Tube Driver","p":null},{"id":"ACD_SD1","n":"Super Drive","c":"Effects","u":"Boss SD-1 Super Overdrive","p":{"bypassType":"Post","drive":0.12999999523162842,"level":1.0,"tone":0.4000000059604645}},{"id":"ACD_DS1","n":"Orangebox","c":"Effects","u":"Boss DS-1 Distortion","p":null},{"id":"ACD_DistortionPlus","n":"Hard-Clip Distortion","c":"Effects","u":"MXR Distortion+","p":null},{"id":"ACD_Palladium","n":"Maximus Drive","c":"Effects","u":"Seymour Duncan Palladium Gain Stage","p":null},{"id":"ACD_Pugilist","n":"Pugilist Distortion","c":"Effects","u":"Fender original (dual-engine distortion)","p":null},{"id":"ACD_ObsessiveDrive","n":"Comic Sans Drive","c":"Effects","u":"Fulltone OCD","p":{"bypassType":"Pre","volume":0.5}},{"id":"ACD_ZenDrive","n":"Namaste Drive","c":"Effects","u":"Hermida Audio Zendrive","p":null},{"id":"ACD_JRockettDude","n":"Rocket Man","c":"Effects","u":"J. Rockett The Dude","p":null},{"id":"ACD_Rat","n":"Rodent","c":"Effects","u":"Pro Co RAT","p":{"bypassType":"Pre","volume":0.62}},{"id":"ACD_BigFuzz","n":"Big Apple Fuzz","c":"Effects","u":"Electro-Harmonix NYC Big Muff Pi","p":null},{"id":"ACD_GreenRussianBmp","n":"Big Green Fuzz","c":"Effects","u":"Electro-Harmonix Green Russian Big Muff Pi","p":null},{"id":"ACD_RamsHeadBmp","n":"Big Horn Fuzz","c":"Effects","u":"Electro-Harmonix Ram's Head Big Muff Pi","p":null},{"id":"ACD_GeFuzzFace","n":"Round Fuzz - Germanium","c":"Effects","u":"Dallas Arbiter Fuzz Face (germanium)","p":{"bypassType":"Post","gain":1.0,"level":0.75}},{"id":"ACD_RoundFuzz","n":"Round Fuzz - Silicon","c":"Effects","u":"Dallas Arbiter Fuzz Face (silicon)","p":null},{"id":"ACD_VariFuzz","n":"Vari Fuzz","c":"Effects","u":"Seymour Duncan Tweak Fuzz","p":null},{"id":"ACD_Octavia","n":"Octave Fuzz","c":"Effects","u":"Tycobrahe Octavia","p":null},{"id":"ACD_Octobot","n":"Octobot","c":"Effects","u":"Fender original (octave-up/down fuzz)","p":null},{"id":"ACD_ModernBassOverdrive","n":"Bass Overdrive","c":"Effects","u":"Tech 21 SansAmp (Bass Driver)","p":null},{"id":"ACD_ChorusCE2","n":"Analog Chorus","c":"Effects","u":"Boss CE-2 Chorus","p":null},{"id":"ACD_ChorusCE3","n":"Stereo Analog Chorus","c":"Effects","u":"Boss CE-2 Chorus (stereo)","p":null},{"id":"ACD_ChorusCE2B","n":"Analog Bass Chorus","c":"Effects","u":"Boss CE-2B Bass Chorus","p":null},{"id":"ACD_Chorus_CE5Mono","n":"Chorus","c":"Effects","u":"Boss CE-5 Chorus","p":null},{"id":"ACD_Chorus_CE5Stereo","n":"Stereo Chorus","c":"Effects","u":"Boss CE-5 Chorus (stereo)","p":{"bypassType":"Post","depth":0.49000000953674316,"highpassfilter":0.33000001311302185,"lowpassfilter":0.10000000149011612,"mix":0.6899999380111694,"noteDivision":"off","rate":1.5690916776657104,"tapTimeBPM":120.0,"width":0.7400000095367432}},{"id":"ACD_DimensionChorus","n":"3D Chorus","c":"Effects","u":"Boss DC-2 Dimension C","p":null},{"id":"ACD_JC120ChorusEffect","n":"JC Chorus","c":"Effects","u":"Roland JC-120 Jazz Chorus (chorus)","p":null},{"id":"ACD_JC120VibratoEffect","n":"JC Vibrato","c":"Effects","u":"Roland JC-120 Jazz Chorus (vibrato)","p":null},{"id":"ACD_TriStereoChorus","n":"Triple-Double Chorus","c":"Effects","u":"Dyno My Piano Tri-Stereo Chorus","p":null},{"id":"ACD_VibratoVB2","n":"Analog Vibrato","c":"Effects","u":"Boss VB-2 Vibrato","p":null},{"id":"ACD_Flanger2p0Mono","n":"Flanger","c":"Effects","u":"Boss BF-3 Flanger","p":null},{"id":"ACD_Flanger2p0Stereo","n":"Stereo Flanger","c":"Effects","u":"Boss BF-3 Flanger (stereo)","p":null},{"id":"ACD_ElectricMistress","n":"Electric Flanger","c":"Effects","u":"Electro-Harmonix Electric Mistress","p":null},{"id":"ACD_EvhFlanger","n":"'70s Flanger","c":"Effects","u":"MXR Flanger (M117, 1970s)","p":null},{"id":"ACD_StereoPanner","n":"Orbit Stereo Panner","c":"Effects","u":"Fender original (stereo auto-panner)","p":null},{"id":"ACD_PhaserPH3","n":"Phaser","c":"Effects","u":"Boss PH-3 Phaser","p":null},{"id":"ACD_PhaserP90","n":"Phaser 90","c":"Effects","u":"MXR Phase 90","p":null},{"id":"ACD_SmallStone","n":"Little Rock Phaser","c":"Effects","u":"Electro-Harmonix Small Stone","p":null},{"id":"ACD_TremoloSine","n":"Tremolo","c":"Effects","u":"Boss TR-2 Tremolo","p":null},{"id":"ACD_TremoloHarmonic","n":"Harmonic Tremolo","c":"Effects","u":"Fender brownface harmonic vibrato (6G-era)","p":null},{"id":"ACD_PanoVerbTremolo","n":"Stereo Harmonic Tremolo","c":"Effects","u":"Fender brownface harmonic vibrato (stereo)","p":null},{"id":"ACD_TMDR65Tremolo","n":"Optical Tremolo","c":"Effects","u":"Fender blackface photoresistor tremolo (Twin Reverb)","p":null},{"id":"ACD_TremoloBias","n":"Tube Bias Tremolo","c":"Effects","u":"Fender tube-bias tremolo (Princeton Reverb)","p":{"bypassType":"Post","intensity":0.5,"level":0.5,"noteDivision":"quarter","ratehz":6.0,"tapTimeBPM":120.0}},{"id":"ACD_UniVibe","n":"Uni-Verse Vibe","c":"Effects","u":"Univox Uni-Vibe","p":{"bypassType":"Post","inputbuffermode":true,"intensity":0.7400000095367432,"mode":true,"noteDivision":"off","speed":3.85,"tapTimeBPM":102.2296142578125,"volume":0.49}},{"id":"ACD_PinwheelLeslie122","n":"Rotary Speaker 122","c":"Effects","u":"Leslie 122 rotary speaker","p":null},{"id":"ACD_PinwheelLeslie147","n":"Rotary Speaker 147","c":"Effects","u":"Leslie 147 rotary speaker","p":null},{"id":"ACD_TMPinwheelVibratone","n":"Vibratone","c":"Effects","u":"Fender Vibratone (rotating baffle)","p":null},{"id":"ACD_SpaceEcho","n":"Space Delay","c":"Effects","u":"Roland RE-201 Space Echo","p":null},{"id":"ACD_SpaceEchoStereo","n":"Stereo Space Delay","c":"Effects","u":"Roland RE-201 Space Echo (stereo)","p":null},{"id":"ACD_EchoplexEP3","n":"Tape Echo","c":"Effects","u":"Maestro Echoplex EP-3","p":null},{"id":"ACD_EchoplexEP3Stereo","n":"Stereo Tape Echo","c":"Effects","u":"Maestro Echoplex EP-3 (stereo)","p":null},{"id":"ACD_DM2","n":"Analog Delay","c":"Effects","u":"Boss DM-2 (bucket-brigade)","p":null},{"id":"ACD_EchoMachine","n":"Echotank","c":"Effects","u":"Ibanez Soundtank EM5 Echomachine","p":null},{"id":"ACD_MemoryMan","n":"Memory Delay","c":"Effects","u":"Electro-Harmonix Deluxe Memory Man","p":null},{"id":"ACD_MemoryManStereo","n":"Stereo Memory Delay","c":"Effects","u":"Electro-Harmonix Deluxe Memory Man (stereo)","p":{"blend":0.44999998807907104,"bypassType":"Pre","chrvib":false,"delayleft":0.5,"delayright":0.5,"depth":0.2000000923871994,"feedback":0.5,"level":0.3700000047683716,"noiselvl":0.0,"noteDivisionLeft":"quarter","noteDivisionRight":"quarter","tapTimeBPM":120.0}},{"id":"ACD_BoilerPlateMono","n":"Digital Delay","c":"Effects","u":"Fender original (clean digital delay)","p":null},{"id":"ACD_BoilerPlateStereo","n":"Stereo Digital Delay","c":"Effects","u":"Fender original (clean digital delay, stereo)","p":null},{"id":"ACD_HoldDelay","n":"Digital Hold Delay","c":"Effects","u":"Boss DD-3 (Hold mode)","p":null},{"id":"ACD_HoldDelayStereo","n":"Stereo Digital Hold Delay","c":"Effects","u":"Boss DD-3 (Hold mode, stereo)","p":null},{"id":"ACD_ModDelay","n":"Studio Delay","c":"Effects","u":"TC Electronic 2290","p":null},{"id":"ACD_DynamicDelay","n":"Dynamic Delay","c":"Effects","u":"TC Electronic 2290 (dynamic/stereo)","p":null},{"id":"ACD_HaloDelay","n":"Aurora Delay","c":"Effects","u":"Keeley Halo","p":null},{"id":"ACD_RackDelay","n":"Echelon Delay","c":"Effects","u":"Lexicon PCM42","p":null},{"id":"ACD_RackDelayStereo","n":"Stereo Echelon Delay","c":"Effects","u":"Lexicon PCM42 (stereo)","p":null},{"id":"ACD_MultiplyDelayMono","n":"Prime Delay","c":"Effects","u":"Lexicon Prime Time","p":null},{"id":"ACD_MultiplyDelay","n":"Stereo Prime Delay","c":"Effects","u":"Lexicon Prime Time (stereo)","p":null},{"id":"ACD_AutoSwellDelay","n":"Auto-Swell Delay","c":"Effects","u":"Fender original (swell delay)","p":null},{"id":"ACD_TMDelayFilter","n":"Echo Filter","c":"Effects","u":"Fender original (resonant filter delay)","p":null},{"id":"ACD_TMDelayFilterStereo","n":"Stereo Echo Filter","c":"Effects","u":"Fender original (resonant filter delay, stereo)","p":null},{"id":"ACD_TMPingPong","n":"Ping Pong Delay","c":"Effects","u":"Fender original (ping-pong stereo delay)","p":null},{"id":"ACD_TMReverse","n":"Reverse Delay","c":"Effects","u":"Fender original (reverse delay)","p":null},{"id":"ACD_Polyhedron","n":"Polyhedron Pitch Delay","c":"Effects","u":"Fender original (dual pitch-shift delay)","p":null},{"id":"ACD_Glooper","n":"Glooper","c":"Effects","u":"Fender original (glitch looper/delay)","p":null},{"id":"ACD_Freeze","n":"Arctic Sustainer","c":"Effects","u":"Electro-Harmonix Freeze","p":null},{"id":"ACD_DeepFreeze","n":"Antarctic Sustainer","c":"Effects","u":"Electro-Harmonix Deep Freeze","p":null},{"id":"ACD_Doubler","n":"Stereo Doubler","c":"Effects","u":"Fender original (multi-track doubler)","p":null},{"id":"ACD_TMSpring63","n":"'63 Spring Reverb","c":"Effects","u":"Fender '63 outboard spring reverb (Fender original)","p":{"bypassType":"Post","dwell":0.58,"mix":0.42,"tone":0.54}},{"id":"ACD_TMSpring63Conv","n":"'63 Spring Reverb Convolution","c":"Effects","u":"Fender '63 spring reverb (convolution; Fender original)","p":null},{"id":"ACD_TMSpring65","n":"'65 Spring Reverb","c":"Effects","u":"Fender blackface spring reverb (Fender original)","p":null},{"id":"ACD_TMSpring65Conv","n":"'65 Spring Reverb Convolution","c":"Effects","u":"Fender blackface spring reverb (convolution; Fender original)","p":null},{"id":"ACD_TMSmallRoom","n":"Small Room Reverb","c":"Effects","u":"Fender original (digital room)","p":null},{"id":"ACD_TMLargeRoom","n":"Large Room Reverb","c":"Effects","u":"Fender original (digital room)","p":{"bypassType":"Pre","damping":0.5,"decay":0.5,"diffusion":0.5,"earlydispersion":false,"highshelfgaindb":0.0,"lowshelfgaindb":0.0,"mix":0.09000005573034286,"predelay":70.0,"roomsize":50.0}},{"id":"ACD_TMSmallHall","n":"Small Hall Reverb","c":"Effects","u":"Fender original (digital hall)","p":null},{"id":"ACD_TMLargeHall","n":"Large Hall Reverb","c":"Effects","u":"Fender original (digital hall)","p":null},{"id":"ACD_FenderSmallModulatedHall","n":"Modulated Small Hall Reverb","c":"Effects","u":"Fender original (modulated hall)","p":null},{"id":"ACD_FenderLargeModulatedHall","n":"Modulated Large Hall Reverb","c":"Effects","u":"Fender original (modulated hall)","p":null},{"id":"ACD_TMSmallPlate","n":"Small Plate Reverb","c":"Effects","u":"EMT 140 plate (smaller)","p":null},{"id":"ACD_TMLargePlate","n":"Large Plate Reverb","c":"Effects","u":"EMT 140 plate","p":{"bypassType":"Post","wetdrymix":0.0,"decay":1.0,"earlylatebalance":1.0,"higheq":1.0}},{"id":"ACD_CloudReverb","n":"Cloud Reverb","c":"Effects","u":"Fender original (ambient pitch-modulated)","p":null},{"id":"ACD_TMShimmer","n":"Celestial Reverb","c":"Effects","u":"Fender original (dual-pitch atmospheric)","p":null},{"id":"ACD_NebulaTamed","n":"Nebula Reverb","c":"Effects","u":"Fender original (huge ambient)","p":null},{"id":"ACD_NebulaReverse","n":"Reverse Nebula Reverb","c":"Effects","u":"Fender original (reverse ambient)","p":null},{"id":"ACD_SlimmerShimmer","n":"Shimmer Reverb","c":"Effects","u":"Fender original (reverb + 2-octave shift)","p":null},{"id":"ACD_TMAmbienceConv","n":"Atmosphere Convolution Room","c":"Effects","u":"Fender original (convolution room)","p":null},{"id":"ACD_TMChamberConv","n":"Vast Convolution Chamber","c":"Effects","u":"Fender original (convolution chamber)","p":null},{"id":"ACD_TMCathedralConv","n":"Ascension Convolution Hall","c":"Effects","u":"Fender original (convolution hall)","p":null},{"id":"ACD_TMEtherealHallConv","n":"Ethereal Convolution Hall","c":"Effects","u":"Fender original (convolution hall)","p":null},{"id":"ACD_TMHallOfDoomConv","n":"Imperium Convolution Hall","c":"Effects","u":"Fender original (convolution hall)","p":null},{"id":"ACD_TMNewAgeHallConv","n":"Retrograde Convolution Hall","c":"Effects","u":"Fender original (convolution hall)","p":null},{"id":"ACD_TMWarmPlateConv","n":"Alkaline Convolution Plate","c":"Effects","u":"Fender original (convolution plate)","p":null},{"id":"ACD_TMRichPlateConv","n":"Kinetic Convolution Plate","c":"Effects","u":"Fender original (convolution plate)","p":null},{"id":"ACD_DynaComp","n":"Dynamic Compressor","c":"Effects","u":"MXR Dyna Comp","p":null},{"id":"ACD_CS3","n":"Pedal Comp","c":"Effects","u":"Boss CS-3 Compression Sustainer","p":null},{"id":"ACD_CompressorSimple","n":"Simple Compressor","c":"Effects","u":"MXR Dyna Comp (simplified)","p":null},{"id":"ACD_CompressorSimpleSoftKnee","n":"Studio Compressor","c":"Effects","u":"Fender original (studio comp, soft-knee)","p":{"bypassType":"Post"}},{"id":"ACD_Sustain","n":"Sustain","c":"Effects","u":"MXR M-163 Sustain","p":null},{"id":"ACD_ChromeGate","n":"Metal Gate","c":"Effects","u":"ISP Technologies Decimator II G String","p":null},{"id":"ACD_NoiseGate","n":"Noise Gate","c":"Effects","u":"Fender original (noise gate)","p":{"bypassType":"Post","depthknob":0.7300000190734863,"thresholddb":-35.0}},{"id":"ACD_NoiseGateMustang","n":"Simple Gate","c":"Effects","u":"Fender original (simplified noise gate)","p":null},{"id":"ACD_VolumePedal","n":"Volume Pedal","c":"Effects","u":"Fender original (volume pedal)","p":{"bypassType":"Pre","pedal":1.0,"tapertype":"t10"}},{"id":"ACD_VolumeSwell","n":"Auto-Swell Volume","c":"Effects","u":"Fender original (auto volume swell)","p":null},{"id":"ACD_SlowAttack","n":"Slow Attack","c":"Effects","u":"Electro-Harmonix POG ('Attack' parameter)","p":null},{"id":"ACD_MustangFiveBandEq1","n":"EQ-5 Graphic","c":"Effects","u":"Mesa/Boogie Mark IIC+ 5-band graphic EQ","p":null},{"id":"ACD_MustangSevenBandEq","n":"EQ-7 Graphic","c":"Effects","u":"Boss GE-7","p":null},{"id":"ACD_TMBassGraphicEQ7","n":"EQ-7B Bass Graphic","c":"Effects","u":"Fender original (7-band bass graphic)","p":null},{"id":"ACD_TMGraphicEQ7Wide","n":"EQ-7W Bass Graphic","c":"Effects","u":"Fender original (7-band wide bass graphic)","p":null},{"id":"ACD_TenBandEQStereo","n":"EQ-10 Graphic","c":"Effects","u":"Fender original (10-band graphic)","p":{"bypassType":"Post","gain125hz":0.0,"gain16khz":0.0,"gain1khz":0.0,"gain250hz":0.0,"gain2khz":0.0,"gain31hz":0.0,"gain4khz":0.0,"gain500hz":0.0,"gain62hz":0.0,"gain8khz":0.0,"overallgain":0.0}},{"id":"ACD_MustangPEQ","n":"EQ-3 Parametric","c":"Effects","u":"Fender original (3-band parametric)","p":null},{"id":"ACD_FiveBandParamEQ","n":"EQ-5 Parametric","c":"Effects","u":"Fender original (5-band parametric)","p":{"bypassType":"Post","filter1bypass":false,"filter1frequency":45.40464782714844,"filter1gaindb":0.0,"filter1order":1,"filter1q":0.7070000171661377,"filter1type":0,"filter2bypass":false,"filter2frequency":200.45285034179688,"filter2gaindb":0.026583194732666016,"filter2order":1,"filter2q":0.7070000171661377,"filter2type":2,"filter3bypass":false,"filter3frequency":2600.0,"filter3gaindb":12.0,"filter3order":1,"filter3q":14.0,"filter3type":2,"filter4bypass":false,"filter4frequency":2600.0,"filter4gaindb":12.0,"filter4order":1,"filter4q":14.0,"filter4type":2,"filter5bypass":false,"filter5frequency":12038.5966796875,"filter5gaindb":0.0,"filter5order":1,"filter5q":0.7070000171661377,"filter5type":4,"leveldb":0.0}},{"id":"ACD_HighLowPass","n":"Low/High Cut Filter","c":"Effects","u":"Fender original (dual low+high cut)","p":{"bypassType":"Post","hpffc":20.0,"lpffc":20000.0,"hpforder":3,"lpforder":3}},{"id":"ACD_LowPass","n":"High Cut Filter","c":"Effects","u":"Fender original (low-pass / high-cut)","p":null},{"id":"ACD_HighPass","n":"Low Cut Filter","c":"Effects","u":"Fender original (high-pass / low-cut)","p":null},{"id":"ACD_NotchFilter","n":"Notch Filter","c":"Effects","u":"Fender original (notch filter)","p":null},{"id":"ACD_CryBabyQ535","n":"Custom Wah","c":"Effects","u":"Dunlop Cry Baby 535Q","p":{"bypassType":"Post","freqrange":"Mid","inductor":"Dime Stack","position":0.35,"q":0.65}},{"id":"ACD_CryBabyGCB95","n":"Teardrop Wah","c":"Effects","u":"Dunlop Cry Baby GCB-95","p":null},{"id":"ACD_CryBabyV847","n":"Vocal Wah","c":"Effects","u":"Vox V847 Wah","p":null},{"id":"ACD_MicroTronIV","n":"Filtron","c":"Effects","u":"Mu-Tron Micro-Tron IV (envelope filter)","p":null},{"id":"ACD_KorgA2AutoWah","n":"Enigma Filter","c":"Effects","u":"Korg A3 (filter setting)","p":null},{"id":"ACD_MicroPitch","n":"Micro Shifter","c":"Effects","u":"Eventide Micro Pitch","p":null},{"id":"ACD_ChromaticPitchShifter","n":"Chromatic Pitch Shifter","c":"Effects","u":"Fender original (chromatic pitch shift)","p":null},{"id":"ACD_POG","n":"Polygon Octave Shifter","c":"Effects","u":"Electro-Harmonix POG2","p":null},{"id":"ACD_PolyChord","n":"PolyVoice Pitch Shifter","c":"Effects","u":"Fender original (3-voice polyphonic shifter)","p":null},{"id":"ACD_DiatonicPitchShifter","n":"Diatonic Pitch Shifter","c":"Effects","u":"Fender original (intelligent harmony)","p":null},{"id":"ACD_Freqout","n":"Feedback Generator","c":"Effects","u":"Fender original (feedback simulator)","p":null},{"id":"ACD_WhammyV5Detune","n":"Pedal Detune","c":"Effects","u":"DigiTech Whammy (detune mode)","p":null},{"id":"ACD_WhammyV5Classic","n":"Pedal Shifter","c":"Effects","u":"DigiTech Whammy (whammy mode)","p":null},{"id":"ACD_PolyPitchShifter","n":"Virtual Capo","c":"Effects","u":"Fender original (polyphonic capo)","p":null},{"id":"ACD_GranularArp","n":"Granular Arpeggiator","c":"Effects","u":"Fender original (granular delay/pitch)","p":null},{"id":"ACD_GuitarSynth","n":"Cerberus","c":"Effects","u":"Fender original (3-voice guitar polysynth)","p":null},{"id":"ACD_GuitarSynthLite","n":"Aethon","c":"Effects","u":"Fender original (single-voice guitar synth)","p":null},{"id":"ACD_WaveMorphSynth","n":"Wavemorph","c":"Effects","u":"Fender original (wave-morphing synth)","p":null},{"id":"ACD_Bassbreaker15Med","n":"Bassbreaker Med","c":"Combo Amps","u":"Fender Bassbreaker 15 (medium-gain voicing)","p":null},{"id":"ACD_HaloDelayStereo","n":"Stereo Aurora Delay","c":"Effects","u":"Keeley Halo (stereo)","p":null},{"id":"ACD_ExternalCab","n":"External Cabinet","c":"Cabinets","u":"Fender utility — external cab / 4-cable-method routing","p":null},{"id":"ACD_UserIRTMS","n":"Impulse Response","c":"IR","u":"Fender utility — user impulse-response (IR) loader","p":{"bypassType":"Post","file":"","hpf":20.0,"lpf":7600.0,"outputlevel":-12.0,"sicid":"None"}},{"id":"ACD_TMChamp57","n":"'57 Champ","c":"Combo Amps","u":"Fender '57 Champ (5F1 tweed)","p":null},{"id":"ACD_PrincetonReverb68CabIRConvRvb","n":"'68 Custom Princeton Reverb","c":"Combo Amps","u":"Fender '68 Custom Princeton Reverb","p":null},{"id":"ACD_DeluxeReverb68CustomCabIRConvRvb","n":"'68 Custom Deluxe Reverb","c":"Combo Amps","u":"Fender '68 Custom Deluxe Reverb","p":null},{"id":"ACD_TwinReverbCustom15NoFxCabIR","n":"'65 Twin Custom 15 (Amp Only)","c":"Combo Amps","u":"Fender '65 Twin Custom 15 (85W Twin chassis + 15\" Eminence)","p":null},{"id":"ACD_HypersonicAmp6L6Green","n":"5150III EL34 GREEN","c":"Combo Amps","u":"EVH 5150III 50W 6L6 combo (Green channel — clean/edge-of-breakup)","p":null},{"id":"ACD_HypersonicAmp6L6Blue","n":"5150III EL34 BLUE","c":"Combo Amps","u":"EVH 5150III 50W 6L6 combo (Blue channel — crunch/hard rock)","p":null},{"id":"ACD_HypersonicAmp6L6Red","n":"5150III EL34 RED","c":"Combo Amps","u":"EVH 5150III 50W 6L6 combo (Red channel — high-gain/metal)","p":null},{"id":"ACD_TMRumbleV3","n":"Rumble 800","c":"Bass Amps","u":"Fender Rumble 800 (2022, 800W class-D)","p":null},{"id":"ACD_Fen57Champ","n":"1x8 '57 Champ","c":"Cabinets","u":"Fender '57 Champ 1x8 (Oxford 8EV)","p":null},{"id":"ACD_Fen68PrinceG10R30","n":"1x10 '68 Princeton","c":"Cabinets","u":"Fender '68 Custom Princeton Reverb 1x10","p":null},{"id":"ACD_FenPrincGB","n":"1x10 '65 Princeton GB","c":"Cabinets","u":"Fender '65 Princeton Reverb 1x10 (Celestion Greenback)","p":null},{"id":"ACD_Fen65DlxGB","n":"1x12 '65 Deluxe GB","c":"Cabinets","u":"Fender '65 Deluxe Reverb 1x12 (Celestion Greenback)","p":null},{"id":"ACD_Fen68DlxG12V70","n":"1x12 '68 Deluxe","c":"Cabinets","u":"Fender '68 Custom Deluxe Reverb 1x12 (Celestion G12V-70)","p":null},{"id":"ACD_Hypersonic_112","n":"1x12 EVH 5150 G12H","c":"Cabinets","u":"EVH 5150III 1x12 (Celestion G12H Anniversary)","p":null},{"id":"ACD_FenTwinEmi15","n":"1x15 Twin Custom","c":"Cabinets","u":"Fender '65 Twin Custom 15 1x15 (Eminence)","p":null},{"id":"ACD_Evh412G12H30","n":"4x12 British G12H","c":"Cabinets","u":"Marshall 1960A 4x12 (Celestion G12H-30)","p":null},{"id":"ACD_Plumes","n":"Pinions","c":"Effects","u":"EarthQuaker Devices Plumes","p":{"bypassType":"Pre","level":0.5}},{"id":"ACD_Blumes","n":"Runes","c":"Effects","u":"EarthQuaker Devices Blumes","p":null},{"id":"ACD_Lightspeed","n":"Lightyear","c":"Effects","u":"Greer Amplification Lightspeed","p":{"bypassType":"Post","drive":0.6200000047683716,"freq":0.41999998688697815,"loudness":0.4699999988079071}},{"id":"ACD_Rockman","n":"Rockbox 100","c":"Effects","u":"Scholz Rockman X100 (1982 original, NOT MXR reissue)","p":null},{"id":"ACD_TCIntegratedPre","n":"Integrator Boost","c":"Effects","u":"TC Electronic Integrated Preamplifier","p":null},{"id":"ACD_TCIntegratedPreStatic","n":"Grunt Boost","c":"Effects","u":"Fortin 33","p":null},{"id":"ACD_UA1176","n":"Seventy Sixer Compressor","c":"Effects","u":"UREI 1176LN","p":null},{"id":"ACD_StepTremolo","n":"Step Tremolo","c":"Effects","u":"Fender original (8-step sequencer engine)","p":null},{"id":"ACD_SpectralDelay","n":"Prismatic Delay","c":"Effects","u":"Fender original","p":null},{"id":"ACD_StepFilterDelay","n":"Step Filter Delay","c":"Effects","u":"Fender original (8-step sequencer engine)","p":null},{"id":"ACD_SpectralReverb","n":"Spectral Reverb","c":"Effects","u":"Fender original","p":null},{"id":"ACD_CirrostratusLite","n":"Cirrostratus Reverb","c":"Effects","u":"Fender original","p":null},{"id":"ACD_Cirrostratus","n":"Cirrostratus Synthverb","c":"Effects","u":"Fender original","p":null},{"id":"ACD_StepFilter","n":"Step Filter","c":"Effects","u":"Fender original (8-step sequencer engine)","p":null},{"id":"ACD_PitchSequencer","n":"Pitch Sequencer","c":"Effects","u":"Fender original (8-step sequencer engine)","p":null},{"id":"ACD_CabSimTMS","n":"CabSimTMS","c":"Autres","u":"","p":{"bypassType":"Pre","cab2simid":"Ampeg810E","cabsim2enabled":false,"cabsimid":"ACD_Recto412","dualcabblend":0.5,"hpf":86.0,"hpfcab2":260.0,"lpf":9800.0,"lpfcab2":10500.0,"mic":"sm7b","micaxis":"on_axis","micaxiscab2":"on_axis","miccab2":"c414","micdistance":"05inch","micdistancecab2":"0inch","micposition":"cone","micpositioncab2":"cap","pancab1":0.5,"pancab2":0.5}}];
+const BY = Object.fromEntries(CAT.map(c => [c.id, c]));
+const KEY = 'tmp-atelier-draft-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const XK = [74, 76, 68]; // "JLD"
+const xor = bytes => { const o = new Uint8Array(bytes.length); for (let i = 0; i < bytes.length; i++) o[i] = bytes[i] ^ XK[i % 3]; return o; };
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const POST = /Delay|Reverb|Rvb|Spring|Plate|Hall|Room|Chamber|Trem|Vibe|Chorus|Flang|Phas|Boost|EQ|Comp|HighLowPass|Gate/i;
+const kind = id => { const c = (BY[id] || {}).c || ''; return /Amp|Combo|Stack/.test(c) ? 'amp' : /Cab|IR/.test(c) || id === 'ACD_CabSimTMS' ? 'cab' : 'fx'; };
+
+let P = null, sel = null, info = '';
+
+function blankPreset(name) {
+  const now = Math.floor(Date.now() / 1000);
+  const mix = {levelA:.5,levelB:.5,mainLevel:1,panA:.5,panB:.5,toneA:.5,toneB:.5};
+  const split = {balanceA:.5,balanceB:.5,enableXover:false,levelA:1,levelB:1,xoverFreq:1000};
+  const out = {headphones:true,out1:true,out2:true};
+  return {
+    ampControl:{ampControl1:false,ampControl2:false},
+    audioGraph:{guitarNodes:{G1:[],G2:[],G3:[],G4:[],G5:[],G6:[],G7:[]},micNodes:{M1:[],M2:[],M3:[],M4:[]},presetLevel:.8,spillover:true,
+      splitMix:{mixPoints:[1,2,3].map(i=>({nodeId:'mix'+i,parameters:{...mix}})),splitPoints:[1,2,3].map(i=>({nodeId:'split'+i,parameters:{...split}}))},template:'gtrSeries'},
+    bpm:120,exp:{exp1:null,exp2:null,midiExp1:null,midiExp2:null,toe:[]},expAutoOffTime:300,
+    ftsw:Array.from({length:20},()=>[]),
+    fxLoop:{fxLoop1Bypassed:false,fxLoop1Enabled:false,fxLoop2Bypassed:false,fxLoop2Enabled:false},
+    info:{author:uuid(),created_at:now,displayName:name,preset_id:uuid(),product_id:'tmStomp',source_id:'',timestamp:now,version:'5.0'},
+    inputImpedanceMode:'auto',lastLoadedScene:8,onLoadMidiMsgs:null,
+    outputMixerSettings:{USB12Input:{...out},comboOutput:{...out},instrumentOutput:{...out}},
+    presetFootswitchColorActive:3,presetFootswitchColorInactive:19,scenes:[]
+  };
+}
+
+function allNodeIds() { const s = new Set(); for (const g of Object.values(P.audioGraph.guitarNodes)) for (const n of g) s.add(n.nodeId); return s; }
+function makeNode(id, params, on) {
+  const c = BY[id]; const used = allNodeIds();
+  let nid = id;
+  if (id === 'ACD_CabSimTMS') { let k = 1; while (used.has('cab' + k)) k++; nid = 'cab' + k; }
+  else if (used.has(nid)) return null;
+  const p = {bypass: on === false, bypassType: POST.test(id) ? 'Post' : 'Pre'};
+  if (c && c.p) Object.assign(p, clone(c.p));
+  if (params) Object.assign(p, params);
+  return {FenderId: id, dspUnitParameters: p, nodeId: nid, nodeType: 'dspUnit'};
+}
+
+/* footswitch helpers: an on-off entry pointing at the node */
+function findSwitch(g, nid) {
+  for (let r = 0; r < P.ftsw.length; r++) for (let e = 0; e < P.ftsw[r].length; e++) {
+    const x = P.ftsw[r][e];
+    if (x.func === 'on-off' && (x.nodes || []).some(n => n.groupId === g && n.nodeId === nid)) return [r, e];
+  }
+  return null;
+}
+function setSwitch(g, nid, label) {
+  const f = findSwitch(g, nid);
+  if (!label) { if (f) { const x = P.ftsw[f[0]][f[1]]; x.nodes = x.nodes.filter(n => !(n.groupId === g && n.nodeId === nid)); if (!x.nodes.length) P.ftsw[f[0]].splice(f[1], 1); } return true; }
+  if (f) { P.ftsw[f[0]][f[1]].customLabel = label.slice(0, 8); return true; }
+  const rows = Math.min(P.ftsw.length, 10);
+  for (let r = 1; r < rows; r++) if (!P.ftsw[r].length) {
+    const node = P.audioGraph.guitarNodes[g].find(n => n.nodeId === nid);
+    P.ftsw[r] = [{colorA:[13,9,1,4,6,11][r % 6],colorB:0,customLabel:label.slice(0,8),func:'on-off',isActive:!node.dspUnitParameters.bypass,linkGroup:0,nodes:[{groupId:g,nodeId:nid}],switchType:0}];
+    return true;
+  }
+  return false;
+}
+function removeNode(g, i) {
+  const n = P.audioGraph.guitarNodes[g][i];
+  setSwitch(g, n.nodeId, '');
+  for (const row of P.ftsw) for (let e = row.length - 1; e >= 0; e--) { const x = row[e]; if (x.nodes) { x.nodes = x.nodes.filter(m => !(m.groupId === g && m.nodeId === n.nodeId)); if (!x.nodes.length && x.func === 'on-off') row.splice(e, 1); } else if (x.groupId === g && x.nodeId === n.nodeId) row.splice(e, 1); }
+  for (const s of P.scenes || []) if (s.guitarNodes && s.guitarNodes[g]) delete s.guitarNodes[g][n.nodeId];
+  P.audioGraph.guitarNodes[g].splice(i, 1);
+  sel = null;
+}
+
+function say(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({P, info})); } catch (e) {} }
+
+function blockLabel(n) { const c = BY[n.FenderId]; return c ? c.n : n.FenderId.replace(/^ACD_/, ''); }
+
+function render() {
+  $('mName').value = P.info.displayName || '';
+  $('mBpm').value = Math.round(P.bpm || 120);
+  $('mLvl').value = P.audioGraph.presetLevel ?? .8;
+  $('oLvl').textContent = Math.round((P.audioGraph.presetLevel ?? .8) * 100) + ' %';
+  const G = P.audioGraph.guitarNodes;
+  const groups = Object.keys(G).filter(g => G[g].length || g === 'G1');
+  $('lanes').innerHTML = groups.map(g => `<div class="lane"><span class="lanetag">${esc(g)}</span>${G[g].map((n, i) => {
+    const on = !n.dspUnitParameters.bypass, f = findSwitch(g, n.nodeId);
+    const sw = f ? P.ftsw[f[0]][f[1]].customLabel || 'FS ' + (f[0] + 1) : '';
+    return `${i ? '<span class="arrow" aria-hidden="true">›</span>' : ''}<button class="blk ${kind(n.FenderId)} ${on ? 'on' : 'off'} ${sel && sel.g === g && sel.i === i ? 'sel' : ''}" data-g="${esc(g)}" data-i="${i}"><span><b>${esc(blockLabel(n))}</b><small>${esc((BY[n.FenderId] || {}).c || '')}</small></span><small><span class="led"></span>${on ? 'Actif' : 'Coupé'}${sw ? ' · ' + esc(sw) : ''}</small></button>`;
+  }).join('')}<button class="addtile" data-add="${esc(g)}">+ Bloc</button></div>`).join('');
+  renderEdit();
+  save();
+}
+
+function renderEdit() {
+  const E = $('edit');
+  if (!sel) {
+    E.innerHTML = `<h2>${esc(P.info.displayName || 'Preset')}</h2>${info ? `<p id="infoTxt"></p>` : ''}<p class="empty">Clique sur un bloc pour le régler.</p>${P.scenes && P.scenes.length ? `<p class="note">Ce preset a ${P.scenes.length} scènes. Les réglages ici modifient la base. Une scène qui a ses propres réglages pour un bloc les garde.</p>` : ''}`;
+    if (info) $('infoTxt').textContent = info;
+    return;
+  }
+  const n = P.audioGraph.guitarNodes[sel.g][sel.i], c = BY[n.FenderId] || {};
+  const f = findSwitch(sel.g, n.nodeId);
+  const p = n.dspUnitParameters;
+  const keys = Object.keys(p).filter(k => k !== 'bypass' && k !== 'bypassType');
+  E.innerHTML = `<h2>${esc(blockLabel(n))}</h2><p class="note">${esc(c.u || n.FenderId)}</p>
+  <div class="row"><button id="eOn" class="${p.bypass ? '' : 'main'}">${p.bypass ? 'Activer' : 'Couper'}</button><button id="eL" aria-label="Déplacer à gauche">← Gauche</button><button id="eR" aria-label="Déplacer à droite">Droite →</button><button id="eDel">Supprimer</button></div>
+  <label for="eSw">Footswitch (étiquette, 8 caractères, vide = aucun)</label><input id="eSw" maxlength="8" value="${f ? esc(P.ftsw[f[0]][f[1]].customLabel) : ''}">
+  <div class="params">${keys.length ? keys.map(k => paramRow(k, p[k])).join('') : '<p class="empty">Réglages par défaut de l\'appareil (noms non vérifiés pour ce bloc). Règle-le sur le TMP.</p>'}</div>`;
+}
+function paramRow(k, v) {
+  const id = 'p_' + k;
+  if (typeof v === 'boolean') return `<div class="prm"><span>${esc(k)}</span><input type="checkbox" id="${esc(id)}" data-k="${esc(k)}" ${v ? 'checked' : ''}><output></output></div>`;
+  if (typeof v === 'number' && v >= 0 && v <= 1 && !/order|type|sag/i.test(k)) return `<div class="prm"><span>${esc(k)}</span><input type="range" min="0" max="1" step="0.01" id="${esc(id)}" data-k="${esc(k)}" value="${v}"><output>${(v * 10).toFixed(1)}</output></div>`;
+  if (typeof v === 'number') return `<div class="prm"><span>${esc(k)}</span><input type="number" step="any" id="${esc(id)}" data-k="${esc(k)}" value="${v}"><output></output></div>`;
+  return `<div class="prm"><span>${esc(k)}</span><input id="${esc(id)}" data-k="${esc(k)}" value="${esc(v ?? '')}"><output></output></div>`;
+}
+
+/* events */
+$('lanes').addEventListener('click', e => {
+  const b = e.target.closest('.blk'), a = e.target.closest('.addtile');
+  if (b) { sel = {g: b.dataset.g, i: +b.dataset.i}; render(); }
+  if (a) openAdd(a.dataset.add);
+});
+$('edit').addEventListener('click', e => {
+  if (!sel) return;
+  const G = P.audioGraph.guitarNodes[sel.g], n = G[sel.i];
+  if (e.target.id === 'eOn') { n.dspUnitParameters.bypass = !n.dspUnitParameters.bypass; const f = findSwitch(sel.g, n.nodeId); if (f) P.ftsw[f[0]][f[1]].isActive = !n.dspUnitParameters.bypass; render(); }
+  if (e.target.id === 'eL' && sel.i > 0) { [G[sel.i - 1], G[sel.i]] = [G[sel.i], G[sel.i - 1]]; sel.i--; render(); }
+  if (e.target.id === 'eR' && sel.i < G.length - 1) { [G[sel.i + 1], G[sel.i]] = [G[sel.i], G[sel.i + 1]]; sel.i++; render(); }
+  if (e.target.id === 'eDel') { removeNode(sel.g, sel.i); render(); }
+});
+$('edit').addEventListener('input', e => {
+  if (!sel) return;
+  const n = P.audioGraph.guitarNodes[sel.g][sel.i], t = e.target, k = t.dataset.k;
+  if (k) {
+    const old = n.dspUnitParameters[k];
+    if (t.type === 'checkbox') n.dspUnitParameters[k] = t.checked;
+    else if (typeof old === 'number') { const v = parseFloat(t.value); if (isFinite(v)) n.dspUnitParameters[k] = v; if (t.type === 'range') t.nextElementSibling.textContent = (v * 10).toFixed(1); }
+    else n.dspUnitParameters[k] = t.value;
+    save();
+  }
+});
+$('edit').addEventListener('change', e => {
+  if (e.target.id === 'eSw' && sel) {
+    const n = P.audioGraph.guitarNodes[sel.g][sel.i];
+    if (!setSwitch(sel.g, n.nodeId, e.target.value.trim().toUpperCase())) say('Plus de footswitch libre dans ce preset.', true);
+    render();
+  }
+});
+$('mName').addEventListener('input', e => { P.info.displayName = e.target.value; save(); });
+$('mBpm').addEventListener('change', e => { const v = parseFloat(e.target.value); if (isFinite(v)) P.bpm = v; save(); });
+$('mLvl').addEventListener('input', e => { P.audioGraph.presetLevel = parseFloat(e.target.value); $('oLvl').textContent = Math.round(P.audioGraph.presetLevel * 100) + ' %'; save(); });
+
+/* add dialog */
+let addGroup = 'G1';
+const cats = [...new Set(CAT.map(c => c.c))];
+$('cAdd').innerHTML = '<option value="">Toutes catégories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+function openAdd(g) { addGroup = g; $('qAdd').value = ''; listAdd(); $('dAdd').showModal(); $('qAdd').focus(); }
+function listAdd() {
+  const q = $('qAdd').value.toLowerCase(), c = $('cAdd').value;
+  const r = CAT.filter(x => (!c || x.c === c) && (!q || (x.n + ' ' + x.u + ' ' + x.id).toLowerCase().includes(q)))
+    .sort((a, b) => (!!b.p - !!a.p) || a.n.localeCompare(b.n)).slice(0, 120);
+  $('lAdd').innerHTML = r.map(x => `<button data-id="${esc(x.id)}"><span>${esc(x.n)} ${x.p ? '<span class="tag">réglages</span>' : ''}<br><i>${esc(x.u)}</i></span><i>${esc(x.c)}</i></button>`).join('') || '<p class="empty">Aucun bloc.</p>';
+}
+$('qAdd').addEventListener('input', listAdd);
+$('cAdd').addEventListener('change', listAdd);
+$('bClose').addEventListener('click', () => $('dAdd').close());
+$('lAdd').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  const n = makeNode(b.dataset.id);
+  if (!n) { say('Ce bloc est déjà dans la chaîne.', true); $('dAdd').close(); return; }
+  const G = P.audioGraph.guitarNodes[addGroup]; G.push(n); sel = {g: addGroup, i: G.length - 1};
+  if (P.scenes && P.scenes.length) say('Bloc ajouté à la base. Sur l\'appareil, vérifie son état dans chaque scène.');
+  $('dAdd').close(); render();
+});
+
+/* import / export / new */
+$('bNew').addEventListener('click', () => { P = blankPreset('NOUVEAU'); sel = null; info = ''; say(''); render(); });
+$('bImp').addEventListener('click', () => $('fImp').click());
+$('fImp').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const txt = new TextDecoder().decode(xor(new Uint8Array(await f.arrayBuffer())));
+    const j = JSON.parse(txt);
+    if (!j.audioGraph || !j.info) throw new Error('pas un preset TMP');
+    for (const g of ['G1','G2','G3','G4','G5','G6','G7']) j.audioGraph.guitarNodes[g] = j.audioGraph.guitarNodes[g] || [];
+    P = j; sel = null; info = '';
+    say(`« ${j.info.displayName} » importé (signal path ${j.audioGraph.template}, version ${j.info.version}).`);
+    render();
+  } catch (err) { say('Impossible de lire ce fichier : ' + err.message, true); }
+  e.target.value = '';
+});
+$('bExp').addEventListener('click', () => {
+  const name = (P.info.displayName || 'preset').trim() || 'preset';
+  P.info.timestamp = Math.floor(Date.now() / 1000);
+  const bytes = xor(new TextEncoder().encode(JSON.stringify(P)));
+  const file = name.replace(/[\\/:*?"<>|]/g, '_') + '.preset';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], {type: 'application/octet-stream'}));
+  a.download = file; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  say(`${file} téléchargé. Importe-le dans Pro Control.`);
+});
+
+/* API key settings */
+const AK = 'tmp-atelier-ai-v1';
+const DEF = {claude: 'claude-opus-5-5', gemini: 'gemini-flash-latest'};
+let AI = {prov: 'claude', key: '', model: DEF.claude};
+try { Object.assign(AI, JSON.parse(localStorage.getItem(AK)) || {}); } catch (e) {}
+function openKey() { $('kProv').value = AI.prov; $('kKey').value = AI.key; $('kModel').value = AI.model || DEF[AI.prov]; $('dKey').showModal(); }
+$('bKey').addEventListener('click', openKey);
+$('kProv').addEventListener('change', () => { $('kModel').value = DEF[$('kProv').value]; });
+$('kSave').addEventListener('click', () => { AI = {prov: $('kProv').value, key: $('kKey').value.trim(), model: $('kModel').value.trim() || DEF[$('kProv').value]}; try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {} $('dKey').close(); say('Clé enregistrée (' + (AI.prov === 'claude' ? 'Claude' : 'Gemini') + ', ' + AI.model + ').'); });
+$('kDel').addEventListener('click', () => { AI = {prov: 'claude', key: '', model: DEF.claude}; try { localStorage.removeItem(AK); } catch (e) {} $('dKey').close(); say('Clé effacée.'); });
+
+function parseJson(t) { const m = String(t).match(/\{[\s\S]*\}/); if (!m) throw new Error('réponse sans JSON'); return JSON.parse(m[0]); }
+let Anthropic = null;
+async function askAI(prompt) {
+  if (AI.prov === 'claude') {
+    if (!Anthropic) Anthropic = (await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm')).default;
+    const client = new Anthropic({apiKey: AI.key, dangerouslyAllowBrowser: true});
+    const model = AI.model || DEF.claude;
+    const params = {model, max_tokens: 16000, thinking: {type: 'adaptive'}, output_config: {effort: 'medium'}, messages: [{role: 'user', content: prompt}]};
+    let r;
+    if (model === 'claude-opus-5-5') r = await client.beta.messages.create({...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default'});
+    else r = await client.messages.create(params);
+    if (r.stop_reason === 'refusal') throw new Error('Claude a refusé la demande');
+    if (r.stop_reason === 'max_tokens') throw new Error('réponse coupée (trop longue)');
+    return parseJson(r.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+  }
+  const model = AI.model || DEF.gemini;
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': AI.key},
+    body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: {responseMimeType: 'application/json'}})
+  });
+  const j = await res.json();
+  if (!res.ok) throw new Error((j.error && j.error.message) || 'erreur ' + res.status);
+  const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+  return parseJson(parts.map(p => p.text || '').join(''));
+}
+
+/* ask Claude */
+const verified = CAT.filter(c => c.p).map(c => `${c.id} (${c.n}) params: ${JSON.stringify(c.p)}`).join('\n');
+const others = CAT.filter(c => !c.p).map(c => `${c.id} | ${c.n} | ${c.c} | ${c.u}`).join('\n');
+$('bAsk').addEventListener('click', async () => {
+  const q = $('qSong').value.trim();
+  if (!q) { $('qSong').focus(); return; }
+  if (!AI.key) { openKey(); say('Ajoute d\'abord une clé API Claude ou Gemini.', true); return; }
+  const btn = $('bAsk'); btn.disabled = true; say((AI.prov === 'claude' ? 'Claude' : 'Gemini') + ' prépare la chaîne…');
+  const gear = [['Guitare', $('gGtr').value.trim()], ['Micro', $('gPu').value], ['Modèle du micro', $('gMod').value.trim()], ['Position du micro', $('gPos').value]].filter(x => x[1]).map(x => x[0] + ' : ' + x[1]).join(', ');
+  const prompt = `Tu es un expert du son guitare et du Fender Tone Master Pro. Propose un preset pour reproduire le son demandé : "${q}".
+${gear ? `Matériel du guitariste : ${gear}. Compare avec la guitare et les micros utilisés sur l'enregistrement d'origine et compense dans le preset (tiens compte du niveau de sortie et de la couleur du modèle de micro s'il est donné) : gain plus bas avec des humbuckers si l'original est en simple bobinage (et l'inverse), aigus/présence selon la position, EQ si besoin. Dis dans l'explication ce que tu as compensé et quelle position de micro et de sélecteur utiliser.` : ''}
+Réponds UNIQUEMENT en JSON : {"name": "max 16 caractères", "bpm": nombre (tempo du morceau), "level": 0.8, "explication": "3 à 5 phrases en français : matériel d'origine, choix des blocs, réglages à ajuster à l'oreille, quand utiliser les footswitches", "chain": [{"id": "ACD_...", "on": true|false, "switch": "LABEL max 8 car. ou vide", "params": {...}}]}
+Règles :
+- Chaîne en série dans l'ordre du signal. 3 à 7 blocs. Toujours un ampli suivi d'un baffle (bloc de la catégorie Cabinets, ou ACD_CabSimTMS).
+- Utilise de préférence les blocs avec réglages vérifiés ci-dessous, et dans "params" seulement leurs clés listées, avec le même type (valeurs 0..1 pour les knobs). Pour un autre bloc du catalogue, mets "params": {}.
+- Les blocs pour solo ou passages (fuzz, boost, wah, delay de solo) sont "on": false avec un "switch".
+- Un même id ne peut apparaître qu'une fois (sauf ACD_CabSimTMS).
+Blocs avec réglages vérifiés :
+${verified}
+Autres blocs du catalogue (id | nom | catégorie | modèle réel) :
+${others}`;
+  try {
+    const r = await askAI(prompt);
+    const NP = blankPreset(String(r.name || q).slice(0, 16));
+    NP.bpm = isFinite(+r.bpm) && +r.bpm > 30 ? +r.bpm : 120;
+    NP.audioGraph.presetLevel = isFinite(+r.level) ? Math.min(1, Math.max(0, +r.level)) : .8;
+    const old = P; P = NP; const dropped = [];
+    for (const b of (r.chain || [])) {
+      const c = BY[b.id]; if (!c) { dropped.push(String(b.id)); continue; }
+      const params = {};
+      if (c.p && b.params) for (const [k, v] of Object.entries(b.params)) if (k in c.p && typeof v === typeof c.p[k]) params[k] = typeof v === 'number' && c.p[k] >= 0 && c.p[k] <= 1 && !/order|type|sag/i.test(k) ? Math.min(1, Math.max(0, v)) : v;
+      const n = makeNode(b.id, params, b.on !== false); if (!n) continue;
+      P.audioGraph.guitarNodes.G1.push(n);
+      if (b.switch) setSwitch('G1', n.nodeId, String(b.switch).toUpperCase());
+    }
+    if (!P.audioGraph.guitarNodes.G1.length) { P = old; throw new Error('aucun bloc reconnu'); }
+    info = String(r.explication || ''); sel = null;
+    say(dropped.length ? `Preset proposé. Blocs inconnus ignorés : ${dropped.join(', ')}` : 'Preset proposé. Vérifie et exporte.');
+    render();
+  } catch (err) { say('L\'IA n\'a pas pu proposer de preset : ' + (err.message || err), true); }
+  btn.disabled = false;
+});
+
+/* gear: remembered in this browser */
+const GK = 'tmp-atelier-gear-v1';
+try { const g = JSON.parse(localStorage.getItem(GK)) || {}; $('gGtr').value = g.gtr || ''; $('gPu').value = g.pu || ''; $('gPos').value = g.pos || ''; $('gMod').value = g.mod || ''; } catch (e) {}
+for (const id of ['gGtr', 'gPu', 'gMod', 'gPos']) $(id).addEventListener('change', () => { try { localStorage.setItem(GK, JSON.stringify({gtr: $('gGtr').value, pu: $('gPu').value, pos: $('gPos').value, mod: $('gMod').value})); } catch (e) {} });
+
+/* start: saved draft, else the "Fire" example */
+function fire() {
+  P = blankPreset('FIRE Hendrix'); P.bpm = 152;
+  const add = (id, params, on, sw) => { const n = makeNode(id, params, on); P.audioGraph.guitarNodes.G1.push(n); if (sw) setSwitch('G1', n.nodeId, sw); };
+  add('ACD_GeFuzzFace', {gain: .85, level: .6}, false, 'FUZZ');
+  add('ACD_MarshallPlexi', {volume: .7, tone: .6, outputLevel: .55, gatePreset: 'off'}, true);
+  add('ACD_MarG12H30BB', {hpf: 80, lpf: 8500}, true);
+  add('ACD_Boost', {gain: 3}, false, 'SOLO');
+  add('ACD_TMLargePlate', {wetdrymix: .15, decay: .4, earlylatebalance: .5, higheq: .6}, true, 'PLATE');
+  info = 'Exemple : « Fire » de Jimi Hendrix. Tête Marshall Plexi poussée et baffle 4x12 en Celestion G12H 30 W. La Fuzz Face et un boost de 3 dB pour le solo, sur les footswitches FUZZ et SOLO.';
+}
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.P && d.P.audioGraph) { P = d.P; info = d.info || ''; } } catch (e) {}
+if (!P) fire();
+render();
+
+
+}
+
+</script>
+</body>
+</html>
