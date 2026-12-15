@@ -442,7 +442,7 @@ function keyBtn() { $('bKey').textContent = AI.key ? (AI.prov === 'claude' ? 'IA
 keyBtn();
 
 function parseJson(t) { let s = String(t).replace(/```(?:json)?/g, ''); const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('réponse sans JSON'); return JSON.parse(s.slice(a, b + 1)); }
-let Anthropic = null;
+let Anthropic = null, noSearchNote = false;
 async function askAI(prompt) {
   if (AI.prov === 'claude') {
     if (!Anthropic) Anthropic = (await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm')).default;
@@ -481,12 +481,16 @@ async function askAI(prompt) {
   const OK = 'tmp-atelier-gemini-opts-v1'; let known = {};
   try { known = JSON.parse(localStorage.getItem(OK)) || {}; } catch (e) {}
   const kk = model + (precise ? ':p' : ':f'), start = Math.max(0, tries.findIndex(o => JSON.stringify(o) === JSON.stringify(known[kk])));
-  let res, j;
+  let res, j, searchOff = !!known['nosearch:' + model]; noSearchNote = false;
   for (const o of tries.slice(start)) {
+    if (searchOff && o.search) continue;
     ({res, j} = await call(o));
     if (res.ok) { known[kk] = o; try { localStorage.setItem(OK, JSON.stringify(known)); } catch (e) {} break; }
+    if (res.status === 429 && o.search) { searchOff = true; continue; } // Google Search grounding often has no free quota
     if (res.status !== 400) break;
   }
+  if (searchOff && !(res && res.ok)) { const o = {json: true, think: true}; ({res, j} = await call(o)); if (!res.ok && res.status === 400) ({res, j} = await call({json: true, think: false})); }
+  if (searchOff && res.ok) { noSearchNote = true; if (precise) { known['nosearch:' + model] = true; try { localStorage.setItem(OK, JSON.stringify(known)); } catch (e) {} } }
   if (!res.ok) {
     const m = (j.error && j.error.message) || 'erreur ' + res.status;
     throw new Error(res.status === 429 ? (/per.?day|PerDay|RPD/i.test(m) || /quota/i.test(m) ? `quota gratuit de ${model} atteint. L'offre gratuite de Gemini Flash ne permet que 5 demandes par minute et environ 20 par jour (remise à zéro vers 9 h, heure de Paris). Pour continuer tout de suite, mets « gemini-flash-lite-latest » dans Réglages avancés (environ 500 par jour, un peu moins précis).` : 'limite de Gemini atteinte, attends une minute et réessaie.') + ' Détail : ' + m : m);
@@ -552,7 +556,7 @@ $('bAsk').addEventListener('click', async () => {
   try {
     const out = buildFromAI(await askAI(makePrompt(q)), q);
     P = out.preset; info = out.info; sel = null;
-    say(out.dropped.length ? `Preset proposé. Blocs inconnus ignorés : ${out.dropped.join(', ')}` : 'Preset proposé. Vérifie et exporte.');
+    say((out.dropped.length ? `Preset proposé. Blocs inconnus ignorés : ${out.dropped.join(', ')}` : 'Preset proposé. Vérifie et exporte.') + (noSearchNote ? ' (Recherche Google indisponible avec ta clé gratuite : preset fait sans vérification web.)' : ''));
     render();
   } catch (err) { say('L\'IA n\'a pas pu proposer de preset : ' + (err.message || err), true); }
   finally { clearInterval(tick); }
