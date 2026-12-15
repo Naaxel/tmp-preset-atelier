@@ -443,7 +443,7 @@ let Anthropic = null;
 async function askAI(prompt) {
   if (AI.prov === 'claude') {
     if (!Anthropic) Anthropic = (await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm')).default;
-    const client = new Anthropic({apiKey: AI.key, dangerouslyAllowBrowser: true});
+    const client = new Anthropic({apiKey: AI.key, dangerouslyAllowBrowser: true, timeout: 240000, maxRetries: 1});
     const model = AI.model || DEF.claude;
     const params = {model, max_tokens: 16000, thinking: {type: 'adaptive'}, output_config: {effort: 'medium'}, messages: [{role: 'user', content: prompt}]};
     let r;
@@ -454,14 +454,32 @@ async function askAI(prompt) {
     return parseJson(r.content.filter(b => b.type === 'text').map(b => b.text).join(''));
   }
   const model = AI.model || DEF.gemini;
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': AI.key},
-    body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: {responseMimeType: 'application/json'}})
-  });
-  const j = await res.json();
-  if (!res.ok) throw new Error((j.error && j.error.message) || 'erreur ' + res.status);
-  const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-  return parseJson(parts.map(p => p.text || '').join(''));
+  const call = async thinking => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 150000);
+    try {
+      const gen = {responseMimeType: 'application/json'};
+      if (thinking) gen.thinkingConfig = {thinkingLevel: 'low'};
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', signal: ctl.signal, headers: {'Content-Type': 'application/json', 'x-goog-api-key': AI.key},
+        body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: gen})
+      });
+      const j = await res.json();
+      return {res, j};
+    } catch (err) {
+      if (err.name === 'AbortError') throw new Error('Gemini n\'a pas répondu en 2 min 30. Réessaie, ou essaie un autre modèle dans « Réglages avancés ».');
+      throw err;
+    } finally { clearTimeout(t); }
+  };
+  let {res, j} = await call(true);
+  if (!res.ok && res.status === 400 && /thinking/i.test((j.error && j.error.message) || '')) ({res, j} = await call(false));
+  if (!res.ok) {
+    const m = (j.error && j.error.message) || 'erreur ' + res.status;
+    throw new Error(res.status === 429 ? 'limite gratuite de Gemini atteinte, attends une minute et réessaie (' + m + ')' : m);
+  }
+  const cand = (j.candidates || [])[0] || {};
+  if (cand.finishReason && !['STOP', 'MAX_TOKENS'].includes(cand.finishReason)) throw new Error('Gemini a arrêté sa réponse (' + cand.finishReason + ')');
+  const parts = (cand.content || {}).parts || [];
+  return parseJson(parts.filter(p => !p.thought).map(p => p.text || '').join(''));
 }
 
 /* ask Claude */
@@ -507,13 +525,16 @@ $('bAsk').addEventListener('click', async () => {
   const q = $('qSong').value.trim();
   if (!q) { $('qSong').focus(); return; }
   if (!AI.key) { openKey(); say('Connecte d\'abord une IA (Claude ou Gemini).', true); return; }
-  const btn = $('bAsk'); btn.disabled = true; say((AI.prov === 'claude' ? 'Claude' : 'Gemini') + ' prépare la chaîne…');
+  const btn = $('bAsk'); btn.disabled = true; const who = AI.prov === 'claude' ? 'Claude' : 'Gemini', t0 = Date.now();
+  say(who + ' prépare la chaîne…');
+  const tick = setInterval(() => say(`${who} prépare la chaîne… ${Math.round((Date.now() - t0) / 1000)} s (souvent 20 à 60 s)`), 1000);
   try {
     const out = buildFromAI(await askAI(makePrompt(q)), q);
     P = out.preset; info = out.info; sel = null;
     say(out.dropped.length ? `Preset proposé. Blocs inconnus ignorés : ${out.dropped.join(', ')}` : 'Preset proposé. Vérifie et exporte.');
     render();
   } catch (err) { say('L\'IA n\'a pas pu proposer de preset : ' + (err.message || err), true); }
+  finally { clearInterval(tick); }
   btn.disabled = false;
 });
 
