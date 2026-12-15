@@ -17,6 +17,12 @@ Pour l'IA, clique sur **Clé API** et colle :
 
 La clé reste dans le `localStorage` de ton navigateur et n'est envoyée qu'à l'API du fournisseur choisi. Ne l'utilise pas sur un ordinateur partagé, et ne mets jamais ta clé dans le dépôt.
 
+## Mes guitares
+
+Le bouton **Mes guitares** enregistre tes guitares : nom, code de 3 caractères, type et modèle des micros. Choisis la guitare avant de demander un preset : l'IA en tient compte, et le code est ajouté devant le nom du preset (par exemple `STR_FIRE`).
+
+La liste est gardée dans le navigateur. Pour l'avoir en ligne et la retrouver sur tous tes ordinateurs, ajoute dans **Clé API** un jeton GitHub « fine-grained » limité à ce dépôt, avec la permission *Contents* en lecture et écriture (https://github.com/settings/personal-access-tokens). La page lit et écrit alors `guitars.json` dans ce dépôt.
+
 ## Format `.preset`
 
 Un fichier `.preset` est le JSON compact du preset, passé par un XOR avec la clé répétée `JLD`. Le décodage vient du projet open source [TMP Companion](https://github.com/pcavadas/tmp-companion) (licence MIT, voir `THIRD_PARTY_LICENSE_tmp-companion.txt`), d'où viennent aussi le catalogue des blocs et les noms de réglages vérifiés.
