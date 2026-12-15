@@ -71,6 +71,9 @@ input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--red)}
 ul.how{margin:8px 0 0;padding-left:20px}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:min(640px,94vw);padding:16px}
 .tuto details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:8px}.tuto summary{cursor:pointer;font-weight:600;min-height:28px}.tuto ol{margin:8px 0;padding-left:20px}.tuto li{margin:4px 0}.tuto a{color:var(--red)}dialog{max-height:92vh;overflow:auto}
+.step{font-size:20px;margin:18px 0 8px}.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}@media(max-width:520px){.pick{grid-template-columns:minmax(0,1fr)}}
+.pick button{text-align:left;padding:12px;display:flex;flex-direction:column;gap:4px;font-weight:400;height:auto}.pick button b{font-family:"Barlow Condensed";font-size:22px}.pick button span{font-size:14px;color:var(--mute)}.pick button[aria-checked=true]{border:2px solid var(--red);background:light-dark(#fff,#2c2a26)}
+.how2{margin:0;padding-left:22px}.how2 li{margin:4px 0}.biglink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-top:8px;border-radius:8px;background:var(--tolex);color:#efe7d4;text-decoration:none;font-weight:600}.adv{margin-top:12px}.adv summary{cursor:pointer;color:var(--mute)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .list{max-height:50vh;overflow:auto;margin-top:10px;display:grid;gap:4px}
 .list button{text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px}
@@ -88,7 +91,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <button id="bNew">Nouveau</button>
     <button id="bImp">Importer un .preset</button>
     <input id="fImp" type="file" accept=".preset" hidden>
-    <button id="bKey">Clé API</button>
+    <button id="bKey">Connecter une IA</button>
     <button id="bExp" class="main">Exporter le .preset</button>
    </div>
   </div>
@@ -118,7 +121,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
    <h2>Comment l'utiliser</h2>
    <ul class="how">
     <li>Clique sur un bloc pour le régler, l'activer, le déplacer ou lui donner un footswitch.</li>
-    <li><b>Exporter</b> télécharge le fichier .preset. Importe-le dans Pro Control (ordinateur) : il va dans le premier emplacement vide.</li><li><b>Clé API</b> : colle une clé Claude (console.anthropic.com) ou Gemini (aistudio.google.com). Elle reste dans ce navigateur et n'est envoyée qu'à Anthropic ou Google.</li>
+    <li><b>Exporter</b> télécharge le fichier .preset. Importe-le dans Pro Control (ordinateur) : il va dans le premier emplacement vide.</li><li><b>Connecter une IA</b> : choisis Claude ou Gemini et suis les 3 étapes pour créer et coller ta clé. Elle reste dans ce navigateur.</li>
     <li>Les blocs marqués <span class="tag">réglages</span> ont des noms de réglages vérifiés sur de vrais presets. Les autres s'ajoutent avec leurs réglages par défaut : retouche-les sur l'appareil.</li>
     <li>Si le TMP refuse un fichier, il charge un preset vide à la place. Rien n'est effacé.</li>
    </ul>
@@ -137,7 +140,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </dialog>
 <dialog id="dGtr">
  <h2 style="font-size:26px">Mes guitares</h2>
- <p class="note">Le code de 3 lettres est ajouté devant le nom des presets créés pour cette guitare, par exemple STR_FIRE. La liste est enregistrée dans ce navigateur et, si tu as mis un jeton GitHub (bouton Clé API), dans guitars.json de ton dépôt.</p>
+ <p class="note">Le code de 3 caractères est ajouté devant le nom des presets créés pour cette guitare, par exemple STR_FIRE. La liste est enregistrée dans ce navigateur. Fais une sauvegarde pour la garder en lieu sûr ou la copier sur un autre ordinateur.</p>
  <div id="gList" class="list"></div>
  <h3 style="font-size:20px;margin-top:14px" id="gFormT">Ajouter une guitare</h3>
  <div class="params">
@@ -146,53 +149,25 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div><label for="fPu">Type de micros</label><select id="fPu"><option value="">Non précisé</option><option>Simple bobinage</option><option>Humbucker</option><option>P-90</option><option>Humbucker actif</option><option>Filtertron</option><option>Mixte (HSS, HSH…)</option></select></div>
   <div><label for="fMod">Modèle des micros</label><input id="fMod" placeholder="ex. V-Mod II, Seymour Duncan JB au chevalet…"></div>
  </div>
- <div class="row" style="justify-content:flex-end"><button id="fCancel" type="button">Fermer</button><button id="fSave" class="main" type="button">Enregistrer la guitare</button></div>
+ <div class="row" style="justify-content:flex-end"><button id="gBak" type="button">Sauvegarder la liste</button><button id="gRes" type="button">Restaurer</button><input id="gResF" type="file" accept=".json,application/json" hidden><button id="fCancel" type="button">Fermer</button><button id="fSave" class="main" type="button">Enregistrer la guitare</button></div>
 </dialog>
 <dialog id="dKey">
- <h2 style="font-size:26px">Clé API pour l'IA</h2>
- <p class="note">La clé est enregistrée seulement dans ce navigateur (localStorage) et envoyée directement à Anthropic ou à Google. N'utilise pas cette page sur un ordinateur partagé.</p>
- <div class="params">
-  <div><label for="kProv">Fournisseur</label><select id="kProv"><option value="claude">Claude (Anthropic)</option><option value="gemini">Gemini (Google)</option></select></div>
-  <div><label for="kKey">Clé API</label><input id="kKey" type="password" autocomplete="off" placeholder="sk-ant-… ou AIza…"></div>
-  <div><label for="kModel">Modèle</label><input id="kModel"></div>
-  <div><label for="kGh">Jeton GitHub (optionnel, pour garder la liste des guitares en ligne)</label><input id="kGh" type="password" autocomplete="off" placeholder="github_pat_…"></div>
-  <div><label for="kRepo">Dépôt GitHub</label><input id="kRepo" placeholder="Naaxel/tmp-preset-atelier"></div>
+ <h2 style="font-size:28px">Connecter une IA</h2>
+ <p class="note" style="margin-top:4px">Pour proposer des presets, la page a besoin d'une clé API. C'est un code personnel qui te donne accès à l'IA. Il se crée en 2 minutes.</p>
+ <h3 class="step">1. Choisis ton IA</h3>
+ <div class="pick" role="radiogroup" aria-label="Fournisseur">
+  <button type="button" role="radio" data-prov="claude"><b>Claude</b><span>Le plus précis sur le matériel des disques. Payant : environ 0,15 $ par preset, avec du crédit prépayé (5 $ minimum).</span></button>
+  <button type="button" role="radio" data-prov="gemini"><b>Gemini</b><span>Gratuit pour commencer, avec des limites par jour. Un peu moins précis.</span></button>
  </div>
- <p class="note">Jeton « fine-grained » limité à ce seul dépôt, permission Contents en lecture et écriture. Voir le tuto ci-dessous.</p>
- <div class="tuto">
-  <details>
-   <summary>Créer une clé Claude (Anthropic)</summary>
-   <ol>
-    <li>Ouvre <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> et crée un compte (différent de ton abonnement claude.ai).</li>
-    <li>Dans <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">Billing</a>, ajoute un peu de crédit (5 $ suffisent pour des dizaines de presets, compte 0,10 à 0,20 $ par preset).</li>
-    <li>Dans <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">API Keys</a>, clique sur « Create Key », donne-lui un nom (ex. « Atelier TMP »).</li>
-    <li>Copie la clé (elle commence par <code>sk-ant-</code>, elle n'est affichée qu'une fois) et colle-la ci-dessus, avec « Claude » comme fournisseur.</li>
-   </ol>
-  </details>
-  <details>
-   <summary>Créer une clé Gemini (Google)</summary>
-   <ol>
-    <li>Ouvre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> et connecte-toi avec ton compte Google.</li>
-    <li>Clique sur « Create API key » (accepte les conditions si on te le demande).</li>
-    <li>Copie la clé (elle commence par <code>AIza</code>) et colle-la ci-dessus, avec « Gemini » comme fournisseur.</li>
-    <li>L'offre gratuite a des limites par minute et par jour. Google peut utiliser les échanges de l'offre gratuite pour améliorer ses produits.</li>
-   </ol>
-  </details>
-  <details>
-   <summary>Créer le jeton GitHub (pour garder « Mes guitares » en ligne)</summary>
-   <p>Le jeton permet à la page d'écrire la liste de tes guitares dans le fichier <code>guitars.json</code> de ton dépôt, pour la retrouver sur tous tes appareils. Il est facultatif : sans lui, la liste reste dans ce navigateur.</p>
-   <ol>
-    <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
-    <li>Nom : « Atelier TMP ». Expiration : celle que tu veux (90 jours, 1 an…).</li>
-    <li>« Repository access » : choisis « Only select repositories », puis <code>tmp-preset-atelier</code> seulement.</li>
-    <li>« Permissions » → « Repository permissions » → « Contents » : « Read and write ». Ne touche à rien d'autre.</li>
-    <li>Clique sur « Generate token », copie le jeton (il commence par <code>github_pat_</code>) et colle-le ci-dessus. Le dépôt est déjà rempli.</li>
-   </ol>
-   <p>Ce jeton ne peut modifier que ce dépôt. Si tu le perds ou changes d'ordinateur, supprime-le sur GitHub et crée-en un autre.</p>
-  </details>
- </div>
- <p class="note">Les clés et le jeton sont enregistrés seulement dans ce navigateur. Utilise « Effacer clé et jeton » sur un ordinateur partagé.</p>
- <div class="row" style="justify-content:flex-end"><button id="kDel">Effacer clé et jeton</button><button id="kSave" class="main">Enregistrer</button></div>
+ <h3 class="step">2. Crée ta clé</h3>
+ <ol class="how2" id="kSteps"></ol>
+ <a id="kLink" class="biglink" href="#" target="_blank" rel="noopener">Ouvrir la page des clés</a>
+ <h3 class="step">3. Colle ta clé ici</h3>
+ <input id="kKey" type="password" autocomplete="off">
+ <p id="kState" class="note"></p>
+ <details class="adv"><summary>Réglages avancés</summary><label for="kModel">Modèle</label><input id="kModel"><p class="note">Laisse la valeur par défaut si tu ne sais pas.</p></details>
+ <div class="row" style="justify-content:flex-end"><button id="kDel" type="button">Supprimer la clé</button><button id="kCancel" type="button">Annuler</button><button id="kSave" class="main" type="button">Enregistrer</button></div>
+ <p class="note">Ta clé reste uniquement dans ce navigateur. Elle n'est envoyée qu'à Anthropic ou à Google quand tu demandes un preset. Ne la partage avec personne.</p>
 </dialog>
 <dialog id="dAdd">
  <h2 style="font-size:26px">Ajouter un bloc</h2>
@@ -414,11 +389,53 @@ const AK = 'tmp-atelier-ai-v1';
 const DEF = {claude: 'claude-opus-5-5', gemini: 'gemini-flash-latest'};
 let AI = {prov: 'claude', key: '', model: DEF.claude};
 try { Object.assign(AI, JSON.parse(localStorage.getItem(AK)) || {}); } catch (e) {}
-function openKey() { $('kProv').value = AI.prov; $('kKey').value = AI.key; $('kModel').value = AI.model || DEF[AI.prov]; $('kGh').value = AI.gh || ''; $('kRepo').value = AI.repo || 'Naaxel/tmp-preset-atelier'; $('dKey').showModal(); }
+const KINFO = {
+  claude: {link: 'https://console.anthropic.com/settings/keys', label: 'Ouvrir console.anthropic.com', ph: 'sk-ant-…', steps: [
+    'Clique sur le bouton ci-dessous et crée un compte (c\'est un compte séparé de claude.ai).',
+    'Dans « Billing », ajoute du crédit : 5 $ suffisent pour plusieurs dizaines de presets.',
+    'Dans « API Keys », clique sur « Create Key » et donne-lui un nom, par exemple « Atelier TMP ».',
+    'Copie la clé, qui commence par sk-ant-. Elle n\'est affichée qu\'une seule fois.']},
+  gemini: {link: 'https://aistudio.google.com/apikey', label: 'Ouvrir aistudio.google.com', ph: 'AIza…', steps: [
+    'Clique sur le bouton ci-dessous et connecte-toi avec ton compte Google.',
+    'Clique sur « Create API key » et accepte les conditions si on te le demande.',
+    'Copie la clé, qui commence par AIza.']}
+};
+let kProv = 'claude';
+AI.keys = AI.keys || {}; if (AI.key && !AI.keys[AI.prov]) AI.keys[AI.prov] = AI.key;
+AI.models = AI.models || {}; if (AI.model && !AI.models[AI.prov]) AI.models[AI.prov] = AI.model;
+delete AI.gh; delete AI.repo;
+function kShow(p) {
+  kProv = p; const k = KINFO[p];
+  document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-checked', b.dataset.prov === p));
+  $('kSteps').innerHTML = k.steps.map(s => `<li>${esc(s)}</li>`).join('');
+  $('kLink').href = k.link; $('kLink').textContent = k.label + ' ↗';
+  $('kKey').placeholder = 'Colle ta clé ' + (p === 'claude' ? 'Claude' : 'Gemini') + ' (' + k.ph + ')';
+  $('kKey').value = AI.keys[p] || '';
+  $('kModel').value = AI.models[p] || DEF[p];
+  $('kState').textContent = AI.keys[p] ? 'Une clé est déjà enregistrée pour cette IA. Tu peux la remplacer.' : '';
+}
+function openKey() { kShow(AI.prov || 'claude'); $('dKey').showModal(); }
 $('bKey').addEventListener('click', openKey);
-$('kProv').addEventListener('change', () => { $('kModel').value = DEF[$('kProv').value]; });
-$('kSave').addEventListener('click', () => { AI = {prov: $('kProv').value, key: $('kKey').value.trim(), model: $('kModel').value.trim() || DEF[$('kProv').value], gh: $('kGh').value.trim(), repo: $('kRepo').value.trim() || 'Naaxel/tmp-preset-atelier'}; if (AI.gh) ghLoad(); try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {} $('dKey').close(); say('Clé enregistrée (' + (AI.prov === 'claude' ? 'Claude' : 'Gemini') + ', ' + AI.model + ').'); });
-$('kDel').addEventListener('click', () => { AI = {prov: 'claude', key: '', model: DEF.claude, gh: '', repo: AI.repo}; try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {} $('dKey').close(); say('Clé API et jeton GitHub effacés de ce navigateur.'); });
+document.querySelectorAll('.pick button').forEach(b => b.addEventListener('click', () => kShow(b.dataset.prov)));
+$('kCancel').addEventListener('click', () => $('dKey').close());
+$('kSave').addEventListener('click', () => {
+  const key = $('kKey').value.trim();
+  if (!key) { $('kKey').focus(); $('kState').textContent = 'Colle d\'abord ta clé.'; return; }
+  if (kProv === 'claude' && !key.startsWith('sk-ant-')) { $('kState').textContent = 'Une clé Claude commence par sk-ant-. Vérifie que tu as tout copié.'; return; }
+  if (kProv === 'gemini' && !key.startsWith('AIza')) { $('kState').textContent = 'Une clé Gemini commence par AIza. Vérifie que tu as tout copié.'; return; }
+  AI.keys[kProv] = key; AI.models[kProv] = $('kModel').value.trim() || DEF[kProv];
+  AI.prov = kProv; AI.key = key; AI.model = AI.models[kProv];
+  try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {}
+  $('dKey').close(); keyBtn(); say('C\'est prêt : ' + (kProv === 'claude' ? 'Claude' : 'Gemini') + ' est connecté. Décris un morceau et clique sur « Proposer un preset ».');
+});
+$('kDel').addEventListener('click', () => {
+  delete AI.keys[kProv];
+  if (AI.prov === kProv) { AI.key = ''; }
+  try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {}
+  kShow(kProv); keyBtn(); say('Clé ' + (kProv === 'claude' ? 'Claude' : 'Gemini') + ' supprimée de ce navigateur.');
+});
+function keyBtn() { $('bKey').textContent = AI.key ? (AI.prov === 'claude' ? 'IA : Claude ✓' : 'IA : Gemini ✓') : 'Connecter une IA'; }
+keyBtn();
 
 function parseJson(t) { const m = String(t).match(/\{[\s\S]*\}/); if (!m) throw new Error('réponse sans JSON'); return JSON.parse(m[0]); }
 let Anthropic = null;
@@ -488,7 +505,7 @@ function buildFromAI(r, q) {
 $('bAsk').addEventListener('click', async () => {
   const q = $('qSong').value.trim();
   if (!q) { $('qSong').focus(); return; }
-  if (!AI.key) { openKey(); say('Ajoute d\'abord une clé API Claude ou Gemini.', true); return; }
+  if (!AI.key) { openKey(); say('Connecte d\'abord une IA (Claude ou Gemini).', true); return; }
   const btn = $('bAsk'); btn.disabled = true; say((AI.prov === 'claude' ? 'Claude' : 'Gemini') + ' prépare la chaîne…');
   try {
     const out = buildFromAI(await askAI(makePrompt(q)), q);
@@ -553,7 +570,7 @@ $('bList').addEventListener('click', () => { if (BATCH.length && !$('lSongs').va
 $('lClose').addEventListener('click', () => $('dList').close());
 $('lStop').addEventListener('click', () => { stopB = true; });
 $('lGo').addEventListener('click', async () => {
-  if (!AI.key) { $('dList').close(); openKey(); say('Ajoute d\'abord une clé API Claude ou Gemini.', true); return; }
+  if (!AI.key) { $('dList').close(); openKey(); say('Connecte d\'abord une IA (Claude ou Gemini).', true); return; }
   const songs = [...new Set($('lSongs').value.split('\n').map(s => s.trim()).filter(Boolean))];
   if (!songs.length) { $('lSongs').focus(); return; }
   BATCH = songs.map(q => ({q, st: 'wait'})); stopB = false; bRender();
@@ -581,7 +598,7 @@ $('lZip').addEventListener('click', async () => {
   dlBlob(await zipMany(files), `presets${g ? '_' + g.code : ''}.zip`);
 });
 
-/* guitars: list with a 3-character code, kept in this browser and optionally in guitars.json on GitHub */
+/* guitars: list with a 3-character code, kept in this browser; backup to / restore from a JSON file */
 const GL = 'tmp-atelier-guitars-v1';
 let GTR = {list: [], sel: ''}, editIdx = -1;
 try { Object.assign(GTR, JSON.parse(localStorage.getItem(GL)) || {}); } catch (e) {}
@@ -601,12 +618,23 @@ function gRender() {
 function gForm(i) { editIdx = i; const g = GTR.list[i] || {}; $('fName').value = g.name || ''; $('fCode').value = g.code || ''; $('fPu').value = g.pu || ''; $('fMod').value = g.mod || ''; $('gFormT').textContent = i >= 0 ? 'Modifier ' + (g.name || '') : 'Ajouter une guitare'; }
 $('gMan').addEventListener('click', () => { gRender(); gForm(-1); $('dGtr').showModal(); });
 $('fCancel').addEventListener('click', () => $('dGtr').close());
+$('gBak').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(GTR.list, null, 2)], {type: 'application/json'})); a.download = 'mes-guitares.json'; document.body.appendChild(a); a.click(); a.remove(); });
+$('gRes').addEventListener('click', () => $('gResF').click());
+$('gResF').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const list = JSON.parse(await f.text()); if (!Array.isArray(list)) throw new Error('format inconnu');
+    const ok = list.filter(g => g && typeof g.name === 'string' && /^[A-Z0-9]{3}$/.test(String(g.code))).map(g => ({name: g.name, code: g.code, pu: String(g.pu || ''), mod: String(g.mod || '')}));
+    for (const g of ok) { const i = GTR.list.findIndex(x => x.code === g.code); if (i >= 0) GTR.list[i] = g; else GTR.list.push(g); }
+    if (!curGtr() && GTR.list.length) GTR.sel = GTR.list[0].code;
+    gSaveLocal(); gRender(); say(`${ok.length} guitare(s) restaurée(s).`);
+  } catch (err) { say('Impossible de lire ce fichier : ' + err.message, true); }
+});
 $('gSel').addEventListener('change', e => { GTR.sel = e.target.value; gSaveLocal(); if (P.info.displayName) { P.info.displayName = withCode(P.info.displayName); render(); } });
 $('gPos').addEventListener('change', () => { try { localStorage.setItem('tmp-atelier-gear-v1', JSON.stringify({pos: $('gPos').value})); } catch (e) {} });
 $('gList').addEventListener('click', e => {
   const ed = e.target.dataset.ed, rm = e.target.dataset.rm;
   if (ed !== undefined) gForm(+ed);
-  if (rm !== undefined) { const g = GTR.list.splice(+rm, 1)[0]; if (GTR.sel === g.code) GTR.sel = ''; gSaveLocal(); gRender(); gForm(-1); ghSave('Supprime la guitare ' + g.code); }
+  if (rm !== undefined) { const g = GTR.list.splice(+rm, 1)[0]; if (GTR.sel === g.code) GTR.sel = ''; gSaveLocal(); gRender(); gForm(-1); }
 });
 $('fSave').addEventListener('click', () => {
   const g = {name: $('fName').value.trim(), code: $('fCode').value.trim().toUpperCase(), pu: $('fPu').value, mod: $('fMod').value.trim()};
@@ -614,38 +642,10 @@ $('fSave').addEventListener('click', () => {
   if (!/^[A-Z0-9]{3}$/.test(g.code)) { say('Le code doit faire exactement 3 lettres ou chiffres.', true); $('fCode').focus(); return; }
   if (GTR.list.some((x, i) => x.code === g.code && i !== editIdx)) { say('Ce code est déjà utilisé par une autre guitare.', true); return; }
   if (editIdx >= 0) { if (GTR.sel === GTR.list[editIdx].code) GTR.sel = g.code; GTR.list[editIdx] = g; } else { GTR.list.push(g); GTR.sel = g.code; }
-  say(''); gSaveLocal(); gRender(); gForm(-1); ghSave('Enregistre la guitare ' + g.code);
+  say(''); gSaveLocal(); gRender(); gForm(-1);
 });
 
-/* GitHub sync of guitars.json (contents API, token stays in this browser) */
-let ghSha = null;
-const ghUrl = () => `https://api.github.com/repos/${AI.repo || 'Naaxel/tmp-preset-atelier'}/contents/guitars.json`;
-const ghHead = () => ({Authorization: 'Bearer ' + AI.gh, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'});
-const b64e = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
-const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
-async function ghLoad() {
-  if (!AI.gh) return;
-  try {
-    const r = await fetch(ghUrl(), {headers: ghHead()});
-    if (r.status === 404) { ghSha = null; if (GTR.list.length) ghSave('Crée guitars.json'); return; }
-    const j = await r.json(); if (!r.ok) throw new Error(j.message || r.status);
-    ghSha = j.sha; const list = JSON.parse(b64d(j.content));
-    if (Array.isArray(list) && !list.length && GTR.list.length) { ghSave('Ajoute les guitares'); return; }
-    if (Array.isArray(list)) { GTR.list = list.filter(g => g && g.code && g.name); if (!curGtr()) GTR.sel = (GTR.list[0] || {}).code || ''; gSaveLocal(); gRender(); say(`Liste des guitares chargée depuis GitHub (${GTR.list.length}).`); }
-  } catch (err) { say('GitHub : impossible de lire guitars.json : ' + err.message, true); }
-}
-async function ghSave(msg) {
-  if (!AI.gh) return;
-  try {
-    const body = {message: msg, content: b64e(JSON.stringify(GTR.list, null, 2) + '\n')};
-    if (ghSha) body.sha = ghSha;
-    const r = await fetch(ghUrl(), {method: 'PUT', headers: {...ghHead(), 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-    const j = await r.json(); if (!r.ok) throw new Error(j.message || r.status);
-    ghSha = j.content.sha; say('Liste des guitares enregistrée sur GitHub.');
-  } catch (err) { say('GitHub : enregistrement impossible : ' + err.message + '. La liste reste dans ce navigateur.', true); }
-}
 gRender();
-ghLoad();
 
 /* start: saved draft, else the "Fire" example */
 function fire() {

@@ -11,7 +11,7 @@ Une page web pour créer, modifier et exporter des presets `.preset` pour le Fen
 
 Ouvre `index.html` dans Chrome, Edge ou Firefox (double-clic suffit, aucun serveur nécessaire).
 
-Pour l'IA, clique sur **Clé API** et colle :
+Pour l'IA, clique sur **Connecter une IA** : la fenêtre explique en 3 étapes comment créer et coller ta clé.
 - une clé Claude, créée sur https://console.anthropic.com (modèle par défaut `claude-opus-5-5`) ;
 - ou une clé Gemini, créée sur https://aistudio.google.com (modèle par défaut `gemini-flash-latest`).
 
@@ -25,7 +25,7 @@ Le bouton **Liste de morceaux** crée un preset par morceau (un titre par ligne)
 
 Le bouton **Mes guitares** enregistre tes guitares : nom, code de 3 caractères, type et modèle des micros. Choisis la guitare avant de demander un preset : l'IA en tient compte, et le code est ajouté devant le nom du preset (par exemple `STR_FIRE`).
 
-La liste est gardée dans le navigateur. Pour l'avoir en ligne et la retrouver sur tous tes ordinateurs, ajoute dans **Clé API** un jeton GitHub « fine-grained » limité à ce dépôt, avec la permission *Contents* en lecture et écriture (https://github.com/settings/personal-access-tokens). La page lit et écrit alors `guitars.json` dans ce dépôt.
+La liste est gardée dans le navigateur. « Sauvegarder la liste » télécharge un fichier `mes-guitares.json` ; « Restaurer » le recharge, par exemple sur un autre ordinateur.
 
 ## Format `.preset`
 
