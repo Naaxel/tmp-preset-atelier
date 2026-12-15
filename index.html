@@ -158,7 +158,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
  <h3 class="step">1. Choisis ton IA</h3>
  <div class="pick" role="radiogroup" aria-label="Fournisseur">
   <button type="button" role="radio" data-prov="claude"><b>Claude</b><span>Le plus précis sur le matériel des disques. Payant : environ 0,15 $ par preset, avec du crédit prépayé (5 $ minimum).</span></button>
-  <button type="button" role="radio" data-prov="gemini"><b>Gemini</b><span>Gratuit pour commencer, avec des limites par jour. Un peu moins précis.</span></button>
+  <button type="button" role="radio" data-prov="gemini"><b>Gemini</b><span>Gratuit, mais limité à environ 20 presets par jour (500 avec le modèle « lite »). Un peu moins précis.</span></button>
  </div>
  <h3 class="step">2. Crée ta clé</h3>
  <ol class="how2" id="kSteps"></ol>
@@ -167,7 +167,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
  <input id="kKey" type="password" autocomplete="off">
  <p id="kState" class="note"></p>
  <label id="kPrecW" class="chk" style="margin-top:12px"><input type="checkbox" id="kPrec"> <span><b>Mode précis</b> : Gemini cherche sur Google le matériel utilisé sur l'enregistrement avant de proposer le preset. Plus fiable, mais plus lent (1 à 2 min).</span></label>
- <details class="adv"><summary>Réglages avancés</summary><label for="kModel">Modèle</label><input id="kModel"><p class="note">Laisse la valeur par défaut si tu ne sais pas. Avec Gemini, <code>gemini-pro-latest</code> est plus précis mais ses limites gratuites sont plus basses.</p></details>
+ <details class="adv"><summary>Réglages avancés</summary><label for="kModel">Modèle</label><input id="kModel"><p class="note">Laisse la valeur par défaut si tu ne sais pas. Avec Gemini gratuit : <code>gemini-flash-latest</code> (le plus précis, environ 20 presets par jour) ou <code>gemini-flash-lite-latest</code> (environ 500 par jour, un peu moins précis). Les modèles Pro ne sont pas inclus dans l'offre gratuite.</p></details>
  <div class="row" style="justify-content:flex-end"><button id="kDel" type="button">Supprimer la clé</button><button id="kCancel" type="button">Annuler</button><button id="kSave" class="main" type="button">Enregistrer</button></div>
  <p class="note">Ta clé reste uniquement dans ce navigateur. Elle n'est envoyée qu'à Anthropic ou à Google quand tu demandes un preset. Ne la partage avec personne.</p>
 </dialog>
@@ -477,11 +477,19 @@ async function askAI(prompt) {
   // try the richest request first, then drop options the model refuses (400)
   const tries = precise ? [{json: true, think: true, search: true}, {json: false, think: true, search: true}, {json: false, think: false, search: true}, {json: true, think: false, search: false}]
                         : [{json: true, think: true}, {json: true, think: false}];
+  // remember which option set this model accepts, so later presets cost a single request
+  const OK = 'tmp-atelier-gemini-opts-v1'; let known = {};
+  try { known = JSON.parse(localStorage.getItem(OK)) || {}; } catch (e) {}
+  const kk = model + (precise ? ':p' : ':f'), start = Math.max(0, tries.findIndex(o => JSON.stringify(o) === JSON.stringify(known[kk])));
   let res, j;
-  for (const o of tries) { ({res, j} = await call(o)); if (res.ok || res.status !== 400) break; }
+  for (const o of tries.slice(start)) {
+    ({res, j} = await call(o));
+    if (res.ok) { known[kk] = o; try { localStorage.setItem(OK, JSON.stringify(known)); } catch (e) {} break; }
+    if (res.status !== 400) break;
+  }
   if (!res.ok) {
     const m = (j.error && j.error.message) || 'erreur ' + res.status;
-    throw new Error(res.status === 429 ? 'limite gratuite de Gemini atteinte, attends une minute et réessaie (' + m + ')' : m);
+    throw new Error(res.status === 429 ? (/per.?day|PerDay|RPD/i.test(m) || /quota/i.test(m) ? `quota gratuit de ${model} atteint. L'offre gratuite de Gemini Flash ne permet que 5 demandes par minute et environ 20 par jour (remise à zéro vers 9 h, heure de Paris). Pour continuer tout de suite, mets « gemini-flash-lite-latest » dans Réglages avancés (environ 500 par jour, un peu moins précis).` : 'limite de Gemini atteinte, attends une minute et réessaie.') + ' Détail : ' + m : m);
   }
   const cand = (j.candidates || [])[0] || {};
   if (cand.finishReason && !['STOP', 'MAX_TOKENS'].includes(cand.finishReason)) throw new Error('Gemini a arrêté sa réponse (' + cand.finishReason + ')');
@@ -611,6 +619,8 @@ $('lGo').addEventListener('click', async () => {
   BATCH = songs.map(q => ({q, st: 'wait'})); stopB = false; bRender();
   $('lGo').disabled = true; $('lStop').disabled = false;
   for (const b of BATCH) {
+    if (stopB) break;
+    if (AI.prov === 'gemini' && b !== BATCH[0]) await new Promise(r => setTimeout(r, 13000));
     if (stopB) break;
     b.st = 'run'; bRender();
     try { const out = buildFromAI(await askAI(makePrompt(b.q)), b.q); Object.assign(b, {st: 'ok', preset: out.preset, info: out.info, dropped: out.dropped}); }
