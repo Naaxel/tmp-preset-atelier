@@ -70,6 +70,7 @@ input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--red)}
 .empty{color:var(--mute)}
 ul.how{margin:8px 0 0;padding-left:20px}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:min(640px,94vw);padding:16px}
+.tuto details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:8px}.tuto summary{cursor:pointer;font-weight:600;min-height:28px}.tuto ol{margin:8px 0;padding-left:20px}.tuto li{margin:4px 0}.tuto a{color:var(--red)}dialog{max-height:92vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .list{max-height:50vh;overflow:auto;margin-top:10px;display:grid;gap:4px}
 .list button{text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px}
@@ -157,7 +158,40 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div><label for="kGh">Jeton GitHub (optionnel, pour garder la liste des guitares en ligne)</label><input id="kGh" type="password" autocomplete="off" placeholder="github_pat_…"></div>
   <div><label for="kRepo">Dépôt GitHub</label><input id="kRepo" placeholder="Naaxel/tmp-preset-atelier"></div>
  </div>
- <p class="note">Jeton « fine-grained » limité à ce seul dépôt, permission Contents en lecture et écriture : github.com/settings/personal-access-tokens.</p>
+ <p class="note">Jeton « fine-grained » limité à ce seul dépôt, permission Contents en lecture et écriture. Voir le tuto ci-dessous.</p>
+ <div class="tuto">
+  <details>
+   <summary>Créer une clé Claude (Anthropic)</summary>
+   <ol>
+    <li>Ouvre <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> et crée un compte (différent de ton abonnement claude.ai).</li>
+    <li>Dans <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">Billing</a>, ajoute un peu de crédit (5 $ suffisent pour des dizaines de presets, compte 0,10 à 0,20 $ par preset).</li>
+    <li>Dans <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">API Keys</a>, clique sur « Create Key », donne-lui un nom (ex. « Atelier TMP »).</li>
+    <li>Copie la clé (elle commence par <code>sk-ant-</code>, elle n'est affichée qu'une fois) et colle-la ci-dessus, avec « Claude » comme fournisseur.</li>
+   </ol>
+  </details>
+  <details>
+   <summary>Créer une clé Gemini (Google)</summary>
+   <ol>
+    <li>Ouvre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> et connecte-toi avec ton compte Google.</li>
+    <li>Clique sur « Create API key » (accepte les conditions si on te le demande).</li>
+    <li>Copie la clé (elle commence par <code>AIza</code>) et colle-la ci-dessus, avec « Gemini » comme fournisseur.</li>
+    <li>L'offre gratuite a des limites par minute et par jour. Google peut utiliser les échanges de l'offre gratuite pour améliorer ses produits.</li>
+   </ol>
+  </details>
+  <details>
+   <summary>Créer le jeton GitHub (pour garder « Mes guitares » en ligne)</summary>
+   <p>Le jeton permet à la page d'écrire la liste de tes guitares dans le fichier <code>guitars.json</code> de ton dépôt, pour la retrouver sur tous tes appareils. Il est facultatif : sans lui, la liste reste dans ce navigateur.</p>
+   <ol>
+    <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+    <li>Nom : « Atelier TMP ». Expiration : celle que tu veux (90 jours, 1 an…).</li>
+    <li>« Repository access » : choisis « Only select repositories », puis <code>tmp-preset-atelier</code> seulement.</li>
+    <li>« Permissions » → « Repository permissions » → « Contents » : « Read and write ». Ne touche à rien d'autre.</li>
+    <li>Clique sur « Generate token », copie le jeton (il commence par <code>github_pat_</code>) et colle-le ci-dessus. Le dépôt est déjà rempli.</li>
+   </ol>
+   <p>Ce jeton ne peut modifier que ce dépôt. Si tu le perds ou changes d'ordinateur, supprime-le sur GitHub et crée-en un autre.</p>
+  </details>
+ </div>
+ <p class="note">Les clés et le jeton sont enregistrés seulement dans ce navigateur. Utilise « Effacer la clé » sur un ordinateur partagé.</p>
  <div class="row" style="justify-content:flex-end"><button id="kDel">Effacer la clé</button><button id="kSave" class="main">Enregistrer</button></div>
 </dialog>
 <dialog id="dAdd">
