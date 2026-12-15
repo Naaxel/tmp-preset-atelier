@@ -395,10 +395,10 @@ const KINFO = {
     'Dans « Billing », ajoute du crédit : 5 $ suffisent pour plusieurs dizaines de presets.',
     'Dans « API Keys », clique sur « Create Key » et donne-lui un nom, par exemple « Atelier TMP ».',
     'Copie la clé, qui commence par sk-ant-. Elle n\'est affichée qu\'une seule fois.']},
-  gemini: {link: 'https://aistudio.google.com/apikey', label: 'Ouvrir aistudio.google.com', ph: 'AIza…', steps: [
+  gemini: {link: 'https://aistudio.google.com/apikey', label: 'Ouvrir aistudio.google.com', ph: 'AIza… ou AQ.…', steps: [
     'Clique sur le bouton ci-dessous et connecte-toi avec ton compte Google.',
     'Clique sur « Create API key » et accepte les conditions si on te le demande.',
-    'Copie la clé, qui commence par AIza.']}
+    'Copie la clé (elle commence par AIza ou AQ.).']}
 };
 let kProv = 'claude';
 AI.keys = AI.keys || {}; if (AI.key && !AI.keys[AI.prov]) AI.keys[AI.prov] = AI.key;
@@ -421,8 +421,9 @@ $('kCancel').addEventListener('click', () => $('dKey').close());
 $('kSave').addEventListener('click', () => {
   const key = $('kKey').value.trim();
   if (!key) { $('kKey').focus(); $('kState').textContent = 'Colle d\'abord ta clé.'; return; }
-  if (kProv === 'claude' && !key.startsWith('sk-ant-')) { $('kState').textContent = 'Une clé Claude commence par sk-ant-. Vérifie que tu as tout copié.'; return; }
-  if (kProv === 'gemini' && !key.startsWith('AIza')) { $('kState').textContent = 'Une clé Gemini commence par AIza. Vérifie que tu as tout copié.'; return; }
+  if (/\s/.test(key)) { $('kState').textContent = 'La clé contient un espace ou un retour à la ligne. Vérifie que tu as copié seulement la clé.'; return; }
+  if (kProv === 'gemini' && key.startsWith('sk-ant-')) { $('kState').textContent = 'Ceci est une clé Claude : choisis « Claude » à l\'étape 1.'; return; }
+  if (kProv === 'claude' && !key.startsWith('sk-ant-')) { $('kState').textContent = 'Une clé Claude commence par sk-ant-. Si c\'est une clé Gemini, choisis « Gemini » à l\'étape 1.'; return; }
   AI.keys[kProv] = key; AI.models[kProv] = $('kModel').value.trim() || DEF[kProv];
   AI.prov = kProv; AI.key = key; AI.model = AI.models[kProv];
   try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {}
