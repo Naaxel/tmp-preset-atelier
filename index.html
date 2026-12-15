@@ -191,8 +191,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
    <p>Ce jeton ne peut modifier que ce dépôt. Si tu le perds ou changes d'ordinateur, supprime-le sur GitHub et crée-en un autre.</p>
   </details>
  </div>
- <p class="note">Les clés et le jeton sont enregistrés seulement dans ce navigateur. Utilise « Effacer la clé » sur un ordinateur partagé.</p>
- <div class="row" style="justify-content:flex-end"><button id="kDel">Effacer la clé</button><button id="kSave" class="main">Enregistrer</button></div>
+ <p class="note">Les clés et le jeton sont enregistrés seulement dans ce navigateur. Utilise « Effacer clé et jeton » sur un ordinateur partagé.</p>
+ <div class="row" style="justify-content:flex-end"><button id="kDel">Effacer clé et jeton</button><button id="kSave" class="main">Enregistrer</button></div>
 </dialog>
 <dialog id="dAdd">
  <h2 style="font-size:26px">Ajouter un bloc</h2>
@@ -418,7 +418,7 @@ function openKey() { $('kProv').value = AI.prov; $('kKey').value = AI.key; $('kM
 $('bKey').addEventListener('click', openKey);
 $('kProv').addEventListener('change', () => { $('kModel').value = DEF[$('kProv').value]; });
 $('kSave').addEventListener('click', () => { AI = {prov: $('kProv').value, key: $('kKey').value.trim(), model: $('kModel').value.trim() || DEF[$('kProv').value], gh: $('kGh').value.trim(), repo: $('kRepo').value.trim() || 'Naaxel/tmp-preset-atelier'}; if (AI.gh) ghLoad(); try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {} $('dKey').close(); say('Clé enregistrée (' + (AI.prov === 'claude' ? 'Claude' : 'Gemini') + ', ' + AI.model + ').'); });
-$('kDel').addEventListener('click', () => { AI = {prov: 'claude', key: '', model: DEF.claude, gh: AI.gh, repo: AI.repo}; try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {} $('dKey').close(); say('Clé effacée.'); });
+$('kDel').addEventListener('click', () => { AI = {prov: 'claude', key: '', model: DEF.claude, gh: '', repo: AI.repo}; try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {} $('dKey').close(); say('Clé API et jeton GitHub effacés de ce navigateur.'); });
 
 function parseJson(t) { const m = String(t).match(/\{[\s\S]*\}/); if (!m) throw new Error('réponse sans JSON'); return JSON.parse(m[0]); }
 let Anthropic = null;
