@@ -74,6 +74,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 .step{font-size:20px;margin:18px 0 8px}.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}@media(max-width:520px){.pick{grid-template-columns:minmax(0,1fr)}}
 .pick button{text-align:left;padding:12px;display:flex;flex-direction:column;gap:4px;font-weight:400;height:auto}.pick button b{font-family:"Barlow Condensed";font-size:22px}.pick button span{font-size:14px;color:var(--mute)}.pick button[aria-checked=true]{border:2px solid var(--red);background:light-dark(#fff,#2c2a26)}
 .how2{margin:0;padding-left:22px}.how2 li{margin:4px 0}.biglink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-top:8px;border-radius:8px;background:var(--tolex);color:#efe7d4;text-decoration:none;font-weight:600}.adv{margin-top:12px}.adv summary{cursor:pointer;color:var(--mute)}
+.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px}.chk input{flex:none;margin-top:2px}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .list{max-height:50vh;overflow:auto;margin-top:10px;display:grid;gap:4px}
 .list button{text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px}
@@ -165,7 +166,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
  <h3 class="step">3. Colle ta clé ici</h3>
  <input id="kKey" type="password" autocomplete="off">
  <p id="kState" class="note"></p>
- <details class="adv"><summary>Réglages avancés</summary><label for="kModel">Modèle</label><input id="kModel"><p class="note">Laisse la valeur par défaut si tu ne sais pas.</p></details>
+ <label id="kPrecW" class="chk" style="margin-top:12px"><input type="checkbox" id="kPrec"> <span><b>Mode précis</b> : Gemini cherche sur Google le matériel utilisé sur l'enregistrement avant de proposer le preset. Plus fiable, mais plus lent (1 à 2 min).</span></label>
+ <details class="adv"><summary>Réglages avancés</summary><label for="kModel">Modèle</label><input id="kModel"><p class="note">Laisse la valeur par défaut si tu ne sais pas. Avec Gemini, <code>gemini-pro-latest</code> est plus précis mais ses limites gratuites sont plus basses.</p></details>
  <div class="row" style="justify-content:flex-end"><button id="kDel" type="button">Supprimer la clé</button><button id="kCancel" type="button">Annuler</button><button id="kSave" class="main" type="button">Enregistrer</button></div>
  <p class="note">Ta clé reste uniquement dans ce navigateur. Elle n'est envoyée qu'à Anthropic ou à Google quand tu demandes un preset. Ne la partage avec personne.</p>
 </dialog>
@@ -275,7 +277,7 @@ function render() {
 function renderEdit() {
   const E = $('edit');
   if (!sel) {
-    E.innerHTML = `<h2>${esc(P.info.displayName || 'Preset')}</h2>${info ? `<p id="infoTxt"></p>` : ''}<p class="empty">Clique sur un bloc pour le régler.</p>${P.scenes && P.scenes.length ? `<p class="note">Ce preset a ${P.scenes.length} scènes. Les réglages ici modifient la base. Une scène qui a ses propres réglages pour un bloc les garde.</p>` : ''}`;
+    E.innerHTML = `<h2>${esc(P.info.displayName || 'Preset')}</h2>${info ? `<p id="infoTxt" style="white-space:pre-line"></p>` : ''}<p class="empty">Clique sur un bloc pour le régler.</p>${P.scenes && P.scenes.length ? `<p class="note">Ce preset a ${P.scenes.length} scènes. Les réglages ici modifient la base. Une scène qui a ses propres réglages pour un bloc les garde.</p>` : ''}`;
     if (info) $('infoTxt').textContent = info;
     return;
   }
@@ -412,6 +414,7 @@ function kShow(p) {
   $('kKey').placeholder = 'Colle ta clé ' + (p === 'claude' ? 'Claude' : 'Gemini') + ' (' + k.ph + ')';
   $('kKey').value = AI.keys[p] || '';
   $('kModel').value = AI.models[p] || DEF[p];
+  $('kPrecW').style.display = p === 'gemini' ? 'flex' : 'none'; $('kPrec').checked = AI.precise !== false;
   $('kState').textContent = AI.keys[p] ? 'Une clé est déjà enregistrée pour cette IA. Tu peux la remplacer.' : '';
 }
 function openKey() { kShow(AI.prov || 'claude'); $('dKey').showModal(); }
@@ -425,7 +428,7 @@ $('kSave').addEventListener('click', () => {
   if (kProv === 'gemini' && key.startsWith('sk-ant-')) { $('kState').textContent = 'Ceci est une clé Claude : choisis « Claude » à l\'étape 1.'; return; }
   if (kProv === 'claude' && !key.startsWith('sk-ant-')) { $('kState').textContent = 'Une clé Claude commence par sk-ant-. Si c\'est une clé Gemini, choisis « Gemini » à l\'étape 1.'; return; }
   AI.keys[kProv] = key; AI.models[kProv] = $('kModel').value.trim() || DEF[kProv];
-  AI.prov = kProv; AI.key = key; AI.model = AI.models[kProv];
+  AI.prov = kProv; AI.key = key; AI.model = AI.models[kProv]; if (kProv === 'gemini') AI.precise = $('kPrec').checked;
   try { localStorage.setItem(AK, JSON.stringify(AI)); } catch (e) {}
   $('dKey').close(); keyBtn(); say('C\'est prêt : ' + (kProv === 'claude' ? 'Claude' : 'Gemini') + ' est connecté. Décris un morceau et clique sur « Proposer un preset ».');
 });
@@ -438,7 +441,7 @@ $('kDel').addEventListener('click', () => {
 function keyBtn() { $('bKey').textContent = AI.key ? (AI.prov === 'claude' ? 'IA : Claude ✓' : 'IA : Gemini ✓') : 'Connecter une IA'; }
 keyBtn();
 
-function parseJson(t) { const m = String(t).match(/\{[\s\S]*\}/); if (!m) throw new Error('réponse sans JSON'); return JSON.parse(m[0]); }
+function parseJson(t) { let s = String(t).replace(/```(?:json)?/g, ''); const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('réponse sans JSON'); return JSON.parse(s.slice(a, b + 1)); }
 let Anthropic = null;
 async function askAI(prompt) {
   if (AI.prov === 'claude') {
@@ -453,25 +456,29 @@ async function askAI(prompt) {
     if (r.stop_reason === 'max_tokens') throw new Error('réponse coupée (trop longue)');
     return parseJson(r.content.filter(b => b.type === 'text').map(b => b.text).join(''));
   }
-  const model = AI.model || DEF.gemini;
-  const call = async thinking => {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 150000);
+  const model = AI.model || DEF.gemini, precise = AI.precise !== false;
+  const call = async o => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), precise ? 240000 : 150000);
     try {
-      const gen = {responseMimeType: 'application/json'};
-      if (thinking) gen.thinkingConfig = {thinkingLevel: 'low'};
+      const gen = {};
+      if (o.json) gen.responseMimeType = 'application/json';
+      if (o.think) gen.thinkingConfig = {thinkingLevel: precise ? 'high' : 'low'};
+      const body = {contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: gen};
+      if (o.search) body.tools = [{google_search: {}}];
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST', signal: ctl.signal, headers: {'Content-Type': 'application/json', 'x-goog-api-key': AI.key},
-        body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: gen})
+        method: 'POST', signal: ctl.signal, headers: {'Content-Type': 'application/json', 'x-goog-api-key': AI.key}, body: JSON.stringify(body)
       });
-      const j = await res.json();
-      return {res, j};
+      return {res, j: await res.json()};
     } catch (err) {
-      if (err.name === 'AbortError') throw new Error('Gemini n\'a pas répondu en 2 min 30. Réessaie, ou essaie un autre modèle dans « Réglages avancés ».');
+      if (err.name === 'AbortError') throw new Error(`Gemini n'a pas répondu en ${precise ? 4 : 2.5} min. Réessaie, ou décoche le mode précis.`);
       throw err;
     } finally { clearTimeout(t); }
   };
-  let {res, j} = await call(true);
-  if (!res.ok && res.status === 400 && /thinking/i.test((j.error && j.error.message) || '')) ({res, j} = await call(false));
+  // try the richest request first, then drop options the model refuses (400)
+  const tries = precise ? [{json: true, think: true, search: true}, {json: false, think: true, search: true}, {json: false, think: false, search: true}, {json: true, think: false, search: false}]
+                        : [{json: true, think: true}, {json: true, think: false}];
+  let res, j;
+  for (const o of tries) { ({res, j} = await call(o)); if (res.ok || res.status !== 400) break; }
   if (!res.ok) {
     const m = (j.error && j.error.message) || 'erreur ' + res.status;
     throw new Error(res.status === 429 ? 'limite gratuite de Gemini atteinte, attends une minute et réessaie (' + m + ')' : m);
@@ -479,7 +486,10 @@ async function askAI(prompt) {
   const cand = (j.candidates || [])[0] || {};
   if (cand.finishReason && !['STOP', 'MAX_TOKENS'].includes(cand.finishReason)) throw new Error('Gemini a arrêté sa réponse (' + cand.finishReason + ')');
   const parts = (cand.content || {}).parts || [];
-  return parseJson(parts.filter(p => !p.thought).map(p => p.text || '').join(''));
+  const out = parseJson(parts.filter(p => !p.thought).map(p => p.text || '').join(''));
+  const chunks = ((cand.groundingMetadata || {}).groundingChunks || []).map(c => c.web && c.web.title).filter(Boolean);
+  out._sources = [...new Set(chunks)].slice(0, 6);
+  return out;
 }
 
 /* ask Claude */
@@ -490,7 +500,9 @@ function makePrompt(q) {
   const gear = [['Guitare', G0 && G0.name], ['Micros', G0 && G0.pu], ['Modèle des micros', G0 && G0.mod], ['Position du micro', $('gPos').value]].filter(x => x[1]).map(x => x[0] + ' : ' + x[1]).join(', ');
   const prompt = `Tu es un expert du son guitare et du Fender Tone Master Pro. Propose un preset pour reproduire le son demandé : "${q}".
 ${gear ? `Matériel du guitariste : ${gear}. Compare avec la guitare et les micros utilisés sur l'enregistrement d'origine et compense dans le preset (tiens compte du niveau de sortie et de la couleur du modèle de micro s'il est donné) : gain plus bas avec des humbuckers si l'original est en simple bobinage (et l'inverse), aigus/présence selon la position, EQ si besoin. Dis dans l'explication ce que tu as compensé et quelle position de micro et de sélecteur utiliser.` : ''}
-Réponds UNIQUEMENT en JSON : {"name": "nom court du morceau, max 11 caractères, sans préfixe", "bpm": nombre (tempo du morceau), "level": 0.8, "explication": "3 à 5 phrases en français : matériel d'origine, choix des blocs, réglages à ajuster à l'oreille, quand utiliser les footswitches", "chain": [{"id": "ACD_...", "on": true|false, "switch": "LABEL max 8 car. ou vide", "params": {...}}]}
+Étape 1 : identifie précisément le matériel utilisé sur l'enregistrement original (guitariste, guitare et micros, ampli, pédales, réglages connus). Si tu n'es pas sûr d'un élément, dis-le au lieu d'inventer.
+Étape 2 : construis le preset.
+Réponds UNIQUEMENT en JSON : {"materiel_origine": "1 ou 2 phrases en français sur le matériel de l'enregistrement, en signalant les incertitudes", "name": "nom court du morceau, max 11 caractères, sans préfixe", "bpm": nombre (tempo du morceau), "level": 0.8, "explication": "3 à 5 phrases en français : matériel d'origine, choix des blocs, réglages à ajuster à l'oreille, quand utiliser les footswitches", "chain": [{"id": "ACD_...", "on": true|false, "switch": "LABEL max 8 car. ou vide", "params": {...}}]}
 Règles :
 - Chaîne en série dans l'ordre du signal. 3 à 7 blocs. Toujours un ampli suivi d'un baffle (bloc de la catégorie Cabinets, ou ACD_CabSimTMS).
 - Utilise de préférence les blocs avec réglages vérifiés ci-dessous, et dans "params" seulement leurs clés listées, avec le même type (valeurs 0..1 pour les knobs). Pour un autre bloc du catalogue, mets "params": {}.
@@ -519,7 +531,8 @@ function buildFromAI(r, q) {
     }
   } finally { P = old; }
   if (!NP.audioGraph.guitarNodes.G1.length) throw new Error('aucun bloc reconnu');
-  return {preset: NP, info: String(r.explication || ''), dropped};
+  const info = [r.materiel_origine ? 'Matériel d\'origine : ' + r.materiel_origine : '', String(r.explication || ''), r._sources && r._sources.length ? 'Sources : ' + r._sources.join(' · ') : ''].filter(Boolean).join('\n\n');
+  return {preset: NP, info, dropped};
 }
 $('bAsk').addEventListener('click', async () => {
   const q = $('qSong').value.trim();
