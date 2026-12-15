@@ -17,6 +17,10 @@ Pour l'IA, clique sur **Connecter une IA** : la fenêtre explique en 3 étapes c
 
 La clé reste dans le `localStorage` de ton navigateur et n'est envoyée qu'à l'API du fournisseur choisi. Ne l'utilise pas sur un ordinateur partagé, et ne mets jamais ta clé dans le dépôt.
 
+## Corriger un preset
+
+Sous la chaîne, décris ce qui ne va pas une fois le preset essayé sur le TMP (« trop saturé », « pas assez de basses »…) et clique sur **Corriger le preset** : l'IA reçoit le preset actuel et ta remarque, et renvoie une version corrigée. « Annuler la correction » remet la version précédente.
+
 ## Liste de morceaux
 
 Le bouton **Liste de morceaux** crée un preset par morceau (un titre par ligne) pour la guitare choisie. Chaque preset peut être ouvert dans l'éditeur ou téléchargé seul, ou tous ensemble dans un `.zip`. Compte un appel à l'IA par morceau.

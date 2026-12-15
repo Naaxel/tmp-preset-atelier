@@ -75,6 +75,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 .pick button{text-align:left;padding:12px;display:flex;flex-direction:column;gap:4px;font-weight:400;height:auto}.pick button b{font-family:"Barlow Condensed";font-size:22px}.pick button span{font-size:14px;color:var(--mute)}.pick button[aria-checked=true]{border:2px solid var(--red);background:light-dark(#fff,#2c2a26)}
 .how2{margin:0;padding-left:22px}.how2 li{margin:4px 0}.biglink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-top:8px;border-radius:8px;background:var(--tolex);color:#efe7d4;text-decoration:none;font-weight:600}.adv{margin-top:12px}.adv summary{cursor:pointer;color:var(--mute)}
 .chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px}.chk input{flex:none;margin-top:2px}
+.fix{margin-top:16px}.fixrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}@media(max-width:600px){.fixrow{grid-template-columns:minmax(0,1fr)}}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .list{max-height:50vh;overflow:auto;margin-top:10px;display:grid;gap:4px}
 .list button{text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px}
@@ -116,6 +117,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div><label for="mLvl">Volume du preset <output id="oLvl"></output></label><input id="mLvl" type="range" min="0" max="1" step="0.01"></div>
  </section>
  <section class="board" aria-label="Chaîne du signal"><div id="lanes"></div></section>
+ <section class="fix">
+  <label for="qFix">Le son ne va pas ? Dis à l'IA ce qui cloche sur ton TMP</label>
+  <div class="fixrow"><textarea id="qFix" rows="2" placeholder="ex. trop saturé, pas assez de basses, le son est trop moderne, le solo ne ressort pas…"></textarea><button id="bFix" class="main" type="button">Corriger le preset</button></div>
+  <p class="note" id="fixNote"></p>
+ </section>
  <section class="grid">
   <div class="card" id="edit"></div>
   <div class="card">
@@ -191,7 +197,7 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xx
 const POST = /Delay|Reverb|Rvb|Spring|Plate|Hall|Room|Chamber|Trem|Vibe|Chorus|Flang|Phas|Boost|EQ|Comp|HighLowPass|Gate/i;
 const kind = id => { const c = (BY[id] || {}).c || ''; return /Amp|Combo|Stack/.test(c) ? 'amp' : /Cab|IR/.test(c) || id === 'ACD_CabSimTMS' ? 'cab' : 'fx'; };
 
-let P = null, sel = null, info = '';
+let P = null, sel = null, info = '', song = '';
 
 function blankPreset(name) {
   const now = Math.floor(Date.now() / 1000);
@@ -254,7 +260,7 @@ function removeNode(g, i) {
 }
 
 function say(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({P, info})); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({P, info, song})); } catch (e) {} }
 
 function blockLabel(n) { const c = BY[n.FenderId]; return c ? c.n : n.FenderId.replace(/^ACD_/, ''); }
 
@@ -358,7 +364,7 @@ $('lAdd').addEventListener('click', e => {
 });
 
 /* import / export / new */
-$('bNew').addEventListener('click', () => { P = blankPreset('NOUVEAU'); sel = null; info = ''; say(''); render(); });
+$('bNew').addEventListener('click', () => { P = blankPreset('NOUVEAU'); sel = null; info = ''; song = ''; say(''); render(); });
 $('bImp').addEventListener('click', () => $('fImp').click());
 $('fImp').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -507,7 +513,7 @@ async function askAI(prompt) {
 /* ask Claude */
 const verified = CAT.filter(c => c.p).map(c => `${c.id} (${c.n}) params: ${JSON.stringify(c.p)}`).join('\n');
 const others = CAT.filter(c => !c.p).map(c => `${c.id} | ${c.n} | ${c.c} | ${c.u}`).join('\n');
-function makePrompt(q) {
+function makePrompt(q, extra) {
   const G0 = curGtr();
   const gear = [['Guitare', G0 && G0.name], ['Micros', G0 && G0.pu], ['Modèle des micros', G0 && G0.mod], ['Position du micro', $('gPos').value]].filter(x => x[1]).map(x => x[0] + ' : ' + x[1]).join(', ');
   const prompt = `Tu es un expert du son guitare et du Fender Tone Master Pro. Propose un preset pour reproduire le son demandé : "${q}".
@@ -524,7 +530,7 @@ Blocs avec réglages vérifiés :
 ${verified}
 Autres blocs du catalogue (id | nom | catégorie | modèle réel) :
 ${others}`;
-  return prompt;
+  return extra ? prompt + '\n\n' + extra : prompt;
 }
 /* turn the AI's JSON into a full preset; returns {preset, info, dropped} */
 function buildFromAI(r, q) {
@@ -555,13 +561,51 @@ $('bAsk').addEventListener('click', async () => {
   const tick = setInterval(() => say(`${who} prépare la chaîne… ${Math.round((Date.now() - t0) / 1000)} s (souvent 20 à 60 s)`), 1000);
   try {
     const out = buildFromAI(await askAI(makePrompt(q)), q);
-    P = out.preset; info = out.info; sel = null;
+    P = out.preset; info = out.info; song = q; sel = null;
     say((out.dropped.length ? `Preset proposé. Blocs inconnus ignorés : ${out.dropped.join(', ')}` : 'Preset proposé. Vérifie et exporte.') + (noSearchNote ? ' (Recherche Google indisponible avec ta clé gratuite : preset fait sans vérification web.)' : ''));
     render();
   } catch (err) { say('L\'IA n\'a pas pu proposer de preset : ' + (err.message || err), true); }
   finally { clearInterval(tick); }
   btn.disabled = false;
 });
+
+/* fix: send the current chain + the player's feedback, get a corrected chain */
+function chainSummary() {
+  const out = [];
+  for (const [g, nodes] of Object.entries(P.audioGraph.guitarNodes)) for (const n of nodes) {
+    const f = findSwitch(g, n.nodeId), params = {};
+    for (const [k, v] of Object.entries(n.dspUnitParameters)) if (k !== 'bypass' && k !== 'bypassType') params[k] = v;
+    out.push({id: n.FenderId, on: !n.dspUnitParameters.bypass, switch: f ? P.ftsw[f[0]][f[1]].customLabel : '', params});
+  }
+  return out;
+}
+$('bFix').addEventListener('click', async () => {
+  const fb = $('qFix').value.trim();
+  if (!fb) { $('qFix').focus(); return; }
+  if (!AI.key) { openKey(); say('Connecte d\'abord une IA (Claude ou Gemini).', true); return; }
+  const q = song || P.info.displayName || 'son de guitare';
+  const extra = `CORRECTION D'UN PRESET EXISTANT. Voici le preset actuel pour "${q}" (bpm ${P.bpm}) :
+${JSON.stringify(chainSummary())}
+Le guitariste l'a essayé sur son Tone Master Pro et dit : « ${fb} ».
+Corrige ce preset : garde ce qui va, change ce qui pose problème (réglages, blocs à ajouter, retirer ou remplacer). Réponds dans le même format JSON, avec la chaîne complète corrigée, et commence "explication" par ce que tu as changé et pourquoi.`;
+  const btn = $('bFix'); btn.disabled = true; const who = AI.prov === 'claude' ? 'Claude' : 'Gemini', t0 = Date.now();
+  const tick = setInterval(() => say(`${who} corrige le preset… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
+  try {
+    const keepName = P.info.displayName, keepBpm = P.bpm;
+    const out = buildFromAI(await askAI(makePrompt(q, extra)), q);
+    out.preset.info.displayName = keepName || out.preset.info.displayName;
+    if (!isFinite(+out.preset.bpm) || out.preset.bpm === 120) out.preset.bpm = keepBpm;
+    PREV = clone(P); P = out.preset; info = out.info; sel = null;
+    $('qFix').value = ''; $('fixNote').textContent = 'Corrigé. Pas convaincu ? « Annuler la correction » remet la version précédente.';
+    $('fixNote').insertAdjacentHTML('beforeend', ' <button type="button" id="bUndo">Annuler la correction</button>');
+    say('Preset corrigé. Exporte-le et réessaie sur le TMP.' + (out.dropped.length ? ' Blocs inconnus ignorés : ' + out.dropped.join(', ') : ''));
+    render();
+  } catch (err) { say('L\'IA n\'a pas pu corriger le preset : ' + (err.message || err), true); }
+  finally { clearInterval(tick); }
+  btn.disabled = false;
+});
+let PREV = null;
+$('fixNote').addEventListener('click', e => { if (e.target.id === 'bUndo' && PREV) { P = PREV; PREV = null; info = ''; sel = null; $('fixNote').textContent = 'Correction annulée.'; render(); } });
 
 /* batch: one preset per song */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -637,7 +681,7 @@ $('lGo').addEventListener('click', async () => {
 });
 $('lRes').addEventListener('click', e => {
   const op = e.target.dataset.op, d = e.target.dataset.dl;
-  if (op !== undefined) { const b = BATCH[+op]; P = clone(b.preset); info = b.info || ''; sel = null; $('dList').close(); say(`« ${b.q} » ouvert dans l'éditeur.`); render(); }
+  if (op !== undefined) { const b = BATCH[+op]; P = clone(b.preset); info = b.info || ''; song = b.q; sel = null; $('dList').close(); say(`« ${b.q} » ouvert dans l'éditeur.`); render(); }
   if (d !== undefined) { const b = BATCH[+d]; dlBlob(new Blob([bytesOf(b.preset)]), fileOf(b.preset)); }
 });
 $('lZip').addEventListener('click', async () => {
@@ -707,7 +751,7 @@ function fire() {
   add('ACD_TMLargePlate', {wetdrymix: .15, decay: .4, earlylatebalance: .5, higheq: .6}, true, 'PLATE');
   info = 'Exemple : « Fire » de Jimi Hendrix. Tête Marshall Plexi poussée et baffle 4x12 en Celestion G12H 30 W. La Fuzz Face et un boost de 3 dB pour le solo, sur les footswitches FUZZ et SOLO.';
 }
-try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.P && d.P.audioGraph) { P = d.P; info = d.info || ''; } } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.P && d.P.audioGraph) { P = d.P; info = d.info || ''; song = d.song || ''; } } catch (e) {}
 if (!P) fire();
 render();
 
